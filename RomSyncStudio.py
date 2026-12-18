@@ -1105,8 +1105,16 @@ class RomSyncStudioApp(tk.Tk):
         info = (
             "RomSyncStudio — Portable Cross-Platform ROM Converter & Multi-Target Sync\n"
             "Supports Windows, Linux, and macOS (x86_64 & ARM64).\n"
-            "Targets: Batocera, Raspberry Pi (Batocera/RetroPie/Recalbox), and Bazzite (EmuDeck/RetroDECK).\n"
-            "Includes Ashnar2602 XGDTool v1.4+ support, DolphinTool RVZ, chdman, zarchive WUA, and [EXPERIMENTAL] BigPEmu."
+            "Targets: Batocera, Raspberry Pi (Batocera/RetroPie/Recalbox), and Bazzite (EmuDeck/RetroDECK).\n\n"
+            "Third-Party Converter Credits:\n"
+            "  • 7-Zip (7z) — Igor Pavlov (GNU LGPL-2.1+)\n"
+            "  • chdman — MAMEdev Team (GPL-2.0 / BSD-3-Clause)\n"
+            "  • DolphinTool — Dolphin Emulator Project (GPL-2.0+)\n"
+            "  • maxcso — Unknown W. Brackets (ISC License)\n"
+            "  • zarchive — Exzap (MIT License)\n"
+            "  • XGDTool — Ashnar2602\n"
+            "  • extract-xiso — XboxDev\n"
+            "  • BigPEmu — Rich Whitehouse (Freeware)"
         )
         ttk.Label(box, text=info, justify="left").pack(anchor="w", pady=(0, 12))
         ttk.Button(box, text="Export Source Code (.py)", command=self._export_source).pack(anchor="w")
@@ -1349,6 +1357,7 @@ class RomSyncStudioApp(tk.Tk):
 if __name__ == "__main__":
     app = RomSyncStudioApp()
     app.mainloop()
+
 
 
 
