@@ -70,11 +70,12 @@ python3 RomSyncStudio.py
 
 | Tool | Author / Project | License |
 | :--- | :--- | :--- |
-| **7-Zip (`7z`)** | Igor Pavlov ([7-zip.org](https://7-zip.org "7-Zip official site")) | GNU LGPL-2.1+ |
-| **chdman** | MAMEdev Team ([mamedev.org](https://mamedev.org "MAME official site")) | GPL-2.0 / BSD-3-Clause |
-| **DolphinTool** | Dolphin Emulator Project ([dolphin-emu.org](https://dolphin-emu.org "Dolphin Emulator official site")) | GPL-2.0+ |
-| **maxcso** | Unknown W. Brackets ([https://github.com](https://github.com "maxcso GitHub repository")) | ISC License |
-| **zarchive** | Exzap ([https://github.com](https://github.com "ZArchive GitHub repository")) | MIT License |
-| **XGDTool** | Ashnar2602 ([https://github.com](https://github.com "Ashnar2602 XGDTool GitHub repository")) | Open Source |
-| **extract-xiso** | XboxDev / in ([https://github.com](https://github.com "extract-xiso GitHub repository")) | BSD-style License |
-| **BigPEmu** | Rich Whitehouse ([https://richwhitehouse.com](https://richwhitehouse.com "BigPEmu official page")) | Freeware (Author's Terms) |
+| **7-Zip (`7z`)** | Igor Pavlov ([7-zip.org](https://7-zip.org)) | GNU LGPL-2.1+ |
+| **chdman** | MAMEdev Team ([mamedev.org](https://mamedev.org)) | GPL-2.0 / BSD-3-Clause |
+| **DolphinTool** | Dolphin Emulator Project ([dolphin-emu.org](https://dolphin-emu.org)) | GPL-2.0+ |
+| **maxcso** | Unknown W. Brackets ([github.com/unknownbrackets/maxcso](https://github.com/unknownbrackets/maxcso)) | ISC License |
+| **zarchive** | Exzap ([github.com/Exzap/ZArchive](https://github.com/Exzap/ZArchive)) | MIT License |
+| **XGDTool** | Ashnar2602 ([github.com/Ashnar2602/XGDTool](https://github.com/Ashnar2602/XGDTool)) — forked from [wiredopposite/XGDTool](https://github.com/wiredopposite/XGDTool) | Open Source |
+| **extract-xiso** | XboxDev / in ([https://github.com/XboxDev/extract-xiso](https://github.com/XboxDev/extract-xiso)) | BSD-4-Clause |
+| **BigPEmu** | Rich Whitehouse ([richwhitehouse.com](https://richwhitehouse.com)) | Freeware (Author's Terms) |
+
