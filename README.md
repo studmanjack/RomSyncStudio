@@ -1,2 +1,64 @@
-# RomSyncStudio
-Portable, cross-platform GUI utility to batch-convert, deduplicate, and sync retro game ROMs and disc images (.chd, .rvz, .xiso, .zar, .wua, .zip, .m3u) to Batocera, Raspberry Pi, and Bazzite.
+﻿# RomSyncStudio
+
+**RomSyncStudio** is a portable, cross-platform GUI utility for batch-converting, verifying, deduplicating, and syncing retro video game ROMs, home computer disks, and optical disc images to **Batocera**, **Raspberry Pi** (Batocera / RetroPie / Recalbox), and **Bazzite** (EmuDeck / RetroDECK).
+
+It runs completely cold on **Python 3.10+** using only the Python standard library (`tkinter`), or as a standalone single-file executable on **Windows, Linux, and macOS (`x86_64` & `ARM64`)**.
+
+---
+
+## Key Features
+
+- **Multi-Target Simultaneous Sync:** Convert and deploy a single source library to **Batocera**, **Raspberry Pi**, and **Bazzite** in one pass, with per-system output format radio buttons tailored independently for each target device.
+- **Deferred Source Cleanup:** Holds original source archives and raw disc images until **all selected destinations** have finished converting, verifying, and transferring—protecting multi-target workflows from premature deletion.
+- **Smart Parallel Scheduling:** Choose `1`, `2`, or `3` concurrent conversion workers. Automatically caps optical disc conversions (`max 1` disc system on `2` workers; `max 2` on `3` workers) while pairing them with non-blocking cartridge slots.
+- **Full System & Format Support:**
+  - **Cartridges & Home Computers:** High-compression `.zip` (`7z`), raw extraction, and automatic multi-disk `.m3u` playlist generation (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.mx1`, `.mx2`, etc.).
+  - **Optical CD/DVD Systems:** Verified `.chd` compression (`chdman createcd` / `createdvd` + `verify`) and multi-disc `.m3u` grouping (`.hidden/` or `<Title>.m3u/` subfolder styles).
+  - **GameCube & Wii:** Verified Zstd `.rvz` compression (`DolphinTool`).
+  - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com).
+  - **Wii U:** Single-file `.wua` packaging (`zarchive`).
+  - **Atari Jaguar CD `[EXPERIMENTAL]`:** Automated `BigPEmu.exe * -devmode` `.bigpimg` batch conversion with customizable UI navigation keystrokes.
+- **Pre-Transfer Review & Safe Medium Pacing:**
+  - Unified pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks after verified transfer.
+  - Adaptive transfer pacing for **External HDD**, **SD Card**, **External SSD**, and **Network (SMB / SSH / SCP)** targets to prevent USB bridge lockouts or Linux I/O buffer saturation.
+- **Built-In BIOS Audit & Config Backups:**
+  - Human-editable `rom_sync_config.txt` generated automatically on first launch, with automatic backups on initial setup, ROM path updates, and every 5th run.
+  - Integrated **BIOS Audit** tab to verify active system BIOS files.
+  - **About → Export Source Code** button to extract a clean `.py` copy for personal customization.
+
+---
+
+## Quick Start
+
+### Option 1: Standalone Executable (No Python Required)
+1. Download the binary for your OS from the **Releases** or **Actions** tab.
+2. Place your external converter tools inside a `tools/` folder next to the executable (or anywhere on your system `PATH`).
+3. Double-click `RomSyncStudio` to launch. On first run, it automatically creates `rom_sync_config.txt` and `config_backups/`.
+
+### Option 2: Run Cold from Python (Zero `pip install` Required)
+```bash
+python3 RomSyncStudio.py
+```
+*(Note: On some Linux distributions, install `python3-tk` via your package manager if Tkinter is not included with Python.)*
+
+---
+
+## External Converter Tools (`./tools/`)
+
+`RomSyncStudio` automatically detects converters placed in `./tools/` alongside the application or in your system `PATH`:
+
+| Tool | Purpose | Platforms |
+| :--- | :--- | :--- |
+| **`7z` / `7zz`** | Archive extraction & `.zip` compression | Windows, Linux, macOS |
+| **`chdman`** | CD/DVD `.chd` creation & verification (from MAME) | Windows, Linux, macOS |
+| **`DolphinTool`** | GameCube / Wii `.rvz` conversion & verification | Windows, Linux, macOS |
+| **`maxcso`** | PSP `.cso` compression / decompression | Windows, Linux, macOS |
+| **`zarchive`** | Wii U `.wua` archive packaging | Windows, Linux, macOS |
+| **`XGDTool`** | Xbox / Xbox 360 `.xiso`, `.cso`, `.cci`, `.god`, `.zar` | Windows (or Linux/macOS via Wine) |
+| **`BigPEmu`** | Atari Jaguar CD `.bigpimg` `[EXPERIMENTAL]` | Windows (or Linux/macOS via Wine) |
+
+---
+
+## Helpful Tips
+- **Disc vs. Cartridge Source Folders:** Point cartridge systems to a `NEW/` subfolder (e.g., `D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root ROM folder (e.g., `D:\ROMS\saturn`) to avoid slow multi-gigabyte file moves after conversion.
+- **PlayStation 1 EBOOTs:** Always place PS1 `.pbp` files in your **`psx`** folder—not `psp`—when emulating.
