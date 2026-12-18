@@ -44,8 +44,6 @@ jobs:
             name: RomSyncStudio-Linux-ARM64
           - os: macos-15
             name: RomSyncStudio-macOS-ARM64
-          - os: macos-15-intel
-            name: RomSyncStudio-macOS-Intel
 
     runs-on: ${{ matrix.os }}
 
