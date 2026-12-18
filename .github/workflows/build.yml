@@ -3,6 +3,10 @@ name: Build Cross-Platform Binaries
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - '**.html'
+      - 'screenshots/**'
   workflow_dispatch:
 
 permissions:
