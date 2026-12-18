@@ -27,9 +27,10 @@ jobs:
     steps:
       - name: Fetch repository archive
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            "https://github.com{{ github.repository }}/tarball/main" -o repo.tar.gz
+          gh api repos/studmanjack/RomSyncStudio/tarball/main > repo.tar.gz
           tar -xzf repo.tar.gz --strip-components=1
 
       - name: Set up Python 3.12
