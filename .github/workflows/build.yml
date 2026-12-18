@@ -25,7 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view latest || gh release create latest \
+          gh release view latest || gh release create latest --target main \
             --title "RomSyncStudio (Latest Build)" \
             --notes "Standalone cross-platform builds for Windows, Linux, and macOS (x86_64 & ARM64), plus SHA-256 checksums and User Guide."
           gh release upload latest RomSyncStudio.py USER_GUIDE.md USER_GUIDE.html --clobber
