@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -42,6 +44,16 @@ jobs:
 
       - name: Compile standalone binary
         run: pyinstaller --onefile --windowed --name ${{ matrix.name }} RomSyncStudio.py
+
+      - name: Generate SHA-256 checksum
+        shell: python
+        run: |
+          import glob, hashlib, pathlib
+          for f in glob.glob("dist/*"):
+              p = pathlib.Path(f)
+              if p.is_file():
+                  h = hashlib.sha256(p.read_bytes()).hexdigest()
+                  pathlib.Path(f"{f}.sha256").write_text(f"{h}  {p.name}\n")
 
       - name: Upload compiled binary
         uses: actions/upload-artifact@v4
