@@ -1,4 +1,4 @@
-﻿# RomSyncStudio
+# RomSyncStudio
 
 **RomSyncStudio** is a portable, cross-platform GUI utility for batch-converting, verifying, deduplicating, and syncing retro video game ROMs, home computer disks, and optical disc images to **Batocera**, **Raspberry Pi** (Batocera / RetroPie / Recalbox), and **Bazzite** (EmuDeck / RetroDECK).
 
@@ -15,7 +15,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
   - **Cartridges & Home Computers:** High-compression `.zip` (`7z`), raw extraction, and automatic multi-disk `.m3u` playlist generation (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.mx1`, `.mx2`, etc.).
   - **Optical CD/DVD Systems:** Verified `.chd` compression (`chdman createcd` / `createdvd` + `verify`) and multi-disc `.m3u` grouping (`.hidden/` or `<Title>.m3u/` subfolder styles).
   - **GameCube & Wii:** Verified Zstd `.rvz` compression (`DolphinTool`).
-  - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com).
+  - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com "Ashnar2602 XGDTool GitHub repository").
   - **Wii U:** Single-file `.wua` packaging (`zarchive`).
   - **Atari Jaguar CD `[EXPERIMENTAL]`:** Automated `BigPEmu.exe * -devmode` `.bigpimg` batch conversion with customizable UI navigation keystrokes.
 - **Pre-Transfer Review & Safe Medium Pacing:**
@@ -31,9 +31,9 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 ## Quick Start
 
 ### Option 1: Standalone Executable (No Python Required)
-1. Download the binary for your OS from the **Releases** or **Actions** tab.
-2. Place your external converter tools inside a `tools/` folder next to the executable (or anywhere on your system `PATH`).
-3. Double-click `RomSyncStudio` to launch. On first run, it automatically creates `rom_sync_config.txt` and `config_backups/`.
+1. Download the executable for your OS from the **Releases** page (for example, `RomSyncStudio-Windows-x64.exe`).
+2. **Windows Users:** Also download **`RomSyncStudio-Windows-x64-Tools.zip`** from the same Release page and extract its `tools/` folder right next to `RomSyncStudio-Windows-x64.exe`. *(Linux/macOS users should install native `7zz`, `chdman`, `dolphin-emu`, `maxcso`, and `zarchive` via their package manager or place them in `./tools/`.)*
+3. Double-click `RomSyncStudio` to launch. On first run, it automatically creates `rom_sync_config.txt`, `config_backups/`, and detects all converters inside `tools/`.
 
 ### Option 2: Run Cold from Python (Zero `pip install` Required)
 ```bash
@@ -62,3 +62,19 @@ python3 RomSyncStudio.py
 ## Helpful Tips
 - **Disc vs. Cartridge Source Folders:** Point cartridge systems to a `NEW/` subfolder (e.g., `D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root ROM folder (e.g., `D:\ROMS\saturn`) to avoid slow multi-gigabyte file moves after conversion.
 - **PlayStation 1 EBOOTs:** Always place PS1 `.pbp` files in your **`psx`** folder—not `psp`—when emulating.
+---
+
+## Credits & Third-Party Tools
+
+`RomSyncStudio` acts as a front-end orchestrator and relies on the following open-source and community converter tools (distributed separately in `RomSyncStudio-Windows-x64-Tools.zip` under their respective licenses):
+
+| Tool | Author / Project | License |
+| :--- | :--- | :--- |
+| **7-Zip (`7z`)** | Igor Pavlov ([7-zip.org](https://7-zip.org "7-Zip official site")) | GNU LGPL-2.1+ |
+| **chdman** | MAMEdev Team ([mamedev.org](https://mamedev.org "MAME official site")) | GPL-2.0 / BSD-3-Clause |
+| **DolphinTool** | Dolphin Emulator Project ([dolphin-emu.org](https://dolphin-emu.org "Dolphin Emulator official site")) | GPL-2.0+ |
+| **maxcso** | Unknown W. Brackets ([https://github.com](https://github.com "maxcso GitHub repository")) | ISC License |
+| **zarchive** | Exzap ([https://github.com](https://github.com "ZArchive GitHub repository")) | MIT License |
+| **XGDTool** | Ashnar2602 ([https://github.com](https://github.com "Ashnar2602 XGDTool GitHub repository")) | Open Source |
+| **extract-xiso** | XboxDev / in ([https://github.com](https://github.com "extract-xiso GitHub repository")) | BSD-style License |
+| **BigPEmu** | Rich Whitehouse ([https://richwhitehouse.com](https://richwhitehouse.com "BigPEmu official page")) | Freeware (Author's Terms) |
