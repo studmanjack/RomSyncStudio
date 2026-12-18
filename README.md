@@ -31,8 +31,8 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 ## Quick Start
 
 ### Option 1: Standalone Executable (No Python Required)
-1. Download the executable for your OS from the **Releases** page (for example, `RomSyncStudio-Windows-x64.exe`).
-2. **Windows Users:** Also download **`RomSyncStudio-Windows-x64-Tools.zip`** from the same Release page and extract its `tools/` folder right next to `RomSyncStudio-Windows-x64.exe`. *(Linux/macOS users should install native `7zz`, `chdman`, `dolphin-emu`, `maxcso`, and `zarchive` via their package manager or place them in `./tools/`.)*
+1. Download the executable for your OS from the **Releases** page (e.g., `RomSyncStudio-Windows-x64.exe`).
+2. **Windows Users:** Download **`RomSyncStudio-Windows-x64-Tools.zip`** from the same Release page and extract its `tools/` folder directly next to `RomSyncStudio-Windows-x64.exe` for instant, zero-configuration converter detection. *(Linux and macOS users should install native builds of `7zz`, `chdman`, `dolphin-emu`, `maxcso`, and `zarchive` via their package manager or place them in `./tools/`.)*
 3. Double-click `RomSyncStudio` to launch. On first run, it automatically creates `rom_sync_config.txt`, `config_backups/`, and detects all converters inside `tools/`.
 
 ### Option 2: Run Cold from Python (Zero `pip install` Required)
