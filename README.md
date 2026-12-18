@@ -4,6 +4,16 @@
 
 It runs completely cold on **Python 3.10+** using only the Python standard library (`tkinter`), or as a standalone single-file executable on **Windows, Linux, and macOS (`x86_64` & `ARM64`)**.
 
+## Screenshots
+
+| Run & Sync | Sources & Systems |
+| :---: | :---: |
+| ![Run & Sync](screenshots/01_run_and_sync.png) | ![Sources & Systems](screenshots/02_sources_and_systems.png) |
+
+| Destinations & Formats | Converters |
+| :---: | :---: |
+| ![Destinations & Formats](screenshots/03_destinations_and_formats.png) | ![Converters](screenshots/04_converters.png) |
+
 ---
 
 ## Key Features
