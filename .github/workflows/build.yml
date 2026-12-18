@@ -25,10 +25,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view latest || gh release create latest --target main \
+          gh release view latest -R studmanjack/RomSyncStudio || gh release create latest -R studmanjack/RomSyncStudio --target main \
             --title "RomSyncStudio (Latest Build)" \
             --notes "Standalone cross-platform builds for Windows, Linux, and macOS (x86_64 & ARM64), plus SHA-256 checksums and User Guide."
-          gh release upload latest RomSyncStudio.py USER_GUIDE.md USER_GUIDE.html --clobber
+          gh release upload latest RomSyncStudio.py USER_GUIDE.md USER_GUIDE.html -R studmanjack/RomSyncStudio --clobber
 
   build:
     needs: prepare-release
@@ -87,7 +87,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload latest dist/${{ matrix.name }}* --clobber
+        run: gh release upload latest dist/${{ matrix.name }}* -R studmanjack/RomSyncStudio --clobber
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
