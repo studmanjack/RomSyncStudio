@@ -5,8 +5,33 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch repository archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/studmanjack/RomSyncStudio/tarball/main > repo.tar.gz
+          tar -xzf repo.tar.gz --strip-components=1
+
+      - name: Create or update Latest Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest || gh release create latest \
+            --title "RomSyncStudio (Latest Build)" \
+            --notes "Standalone cross-platform builds for Windows, Linux, and macOS (x86_64 & ARM64), plus SHA-256 checksums and User Guide."
+          gh release upload latest RomSyncStudio.py USER_GUIDE.md USER_GUIDE.html --clobber
+
   build:
+    needs: prepare-release
     strategy:
       fail-fast: false
       matrix:
@@ -17,7 +42,7 @@ jobs:
             name: RomSyncStudio-Linux-x64
           - os: ubuntu-24.04-arm
             name: RomSyncStudio-Linux-ARM64
-          - os: macos-latest
+          - os: macos-15
             name: RomSyncStudio-macOS-ARM64
           - os: macos-15-intel
             name: RomSyncStudio-macOS-Intel
@@ -58,7 +83,13 @@ jobs:
                   h = hashlib.sha256(p.read_bytes()).hexdigest()
                   pathlib.Path(f"{f}.sha256").write_text(f"{h}  {p.name}\n")
 
-      - name: Upload compiled binary
+      - name: Publish binary to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload latest dist/${{ matrix.name }}* --clobber
+
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
