@@ -1,0 +1,50 @@
+name: Build Cross-Platform Binaries
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: RomSyncStudio-Windows-x64
+          - os: ubuntu-latest
+            name: RomSyncStudio-Linux-x64
+          - os: ubuntu-24.04-arm
+            name: RomSyncStudio-Linux-ARM64
+          - os: macos-latest
+            name: RomSyncStudio-macOS-ARM64
+          - os: macos-15-intel
+            name: RomSyncStudio-macOS-Intel
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux tkinter
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Compile standalone binary
+        run: pyinstaller --onefile --windowed --name ${{ matrix.name }} RomSyncStudio.py
+
+      - name: Upload compiled binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.name }}*
