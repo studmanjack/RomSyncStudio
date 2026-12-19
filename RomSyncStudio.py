@@ -373,10 +373,40 @@ def convert_cart_to_zip(tools: dict, src: pathlib.Path, dst_zip: pathlib.Path) -
     return subprocess.run(cmd, capture_output=True).returncode == 0 and dst_zip.exists()
 
 
-def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: bool = False) -> bool:
+
+def run_cmd_with_progress(cmd: list[str], cwd: str | None = None, progress_cb=None) -> subprocess.CompletedProcess:
+    creationflags = subprocess.CREATE_NO_WINDOW if IS_WIN else 0
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0, creationflags=creationflags)
+    buf = bytearray()
+    lines = []
+    pct_re = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%")
+    while True:
+        ch = proc.stdout.read(1)
+        if not ch:
+            break
+        if ch in (b"\r", b"\n"):
+            if buf:
+                line = buf.decode("utf-8", errors="replace").strip()
+                buf.clear()
+                if line:
+                    m = pct_re.search(line)
+                    if m and progress_cb:
+                        try:
+                            progress_cb(float(m.group(1)))
+                        except ValueError:
+                            pass
+                    lines.append(line)
+                    if len(lines) > 40:
+                        lines.pop(0)
+        else:
+            buf.append(ch[0])
+    rc = proc.wait()
+    return subprocess.CompletedProcess(cmd, rc, stdout="\n".join(lines), stderr="")
+
+def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: bool = False, progress_cb=None) -> bool:
     mode = "createdvd" if dvd or src.suffix.lower() == ".iso" else "createcd"
     cmd = build_tool_cmd(tools, "chdman", [mode, "-i", str(src), "-o", str(dst_chd), "-f"])
-    if subprocess.run(cmd, capture_output=True, cwd=str(src.parent)).returncode != 0:
+    if run_cmd_with_progress(cmd, cwd=str(src.parent), progress_cb=progress_cb).returncode != 0:
         return False
     ver = build_tool_cmd(tools, "chdman", ["verify", "-i", str(dst_chd)])
     if subprocess.run(ver, capture_output=True).returncode != 0:
@@ -385,9 +415,9 @@ def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: b
     return dst_chd.exists() and dst_chd.stat().st_size > 102400
 
 
-def convert_to_rvz(tools: dict, src: pathlib.Path, dst_rvz: pathlib.Path) -> bool:
+def convert_to_rvz(tools: dict, src: pathlib.Path, dst_rvz: pathlib.Path, progress_cb=None) -> bool:
     cmd = build_tool_cmd(tools, "DolphinTool", ["convert", "-i", str(src), "-o", str(dst_rvz), "-f", "rvz", "-c", "zstd", "-l", "5", "-b", "131072"])
-    if subprocess.run(cmd, capture_output=True).returncode != 0:
+    if run_cmd_with_progress(cmd, progress_cb=progress_cb).returncode != 0:
         return False
     ver = build_tool_cmd(tools, "DolphinTool", ["verify", "-i", str(dst_rvz)])
     if subprocess.run(ver, capture_output=True).returncode != 0:
@@ -597,7 +627,7 @@ def audit_bios_folder(bios_dir_str: str, roms_dir_str: str, status_json_str: str
     files = [f.name for f in sorted(b_path.iterdir()) if f.is_file()]
     return f"Found {len(files)} BIOS file(s) in {bios_dir_str}.\n(Tip: Load Batocera's bios_status.json for full MD5 active-system verification.)"
 
-def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stage_dir: pathlib.Path, tools: dict, log_fn) -> tuple[list[pathlib.Path], list[pathlib.Path], list[str]]:
+def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stage_dir: pathlib.Path, tools: dict, log_fn, progress_cb=None, stage_cb=None) -> tuple[list[pathlib.Path], list[pathlib.Path], list[str]]:
     meta = SYSTEM_CATALOG[sys_id]
     outputs, consumed_sources, errors = [], [], []
     if not src_dir.is_dir():
@@ -605,7 +635,13 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
 
     items = [p for p in sorted(src_dir.iterdir()) if not p.name.startswith((".", "_"))]
     for item in items:
-        if item.is_dir() and item.name.lower() in {"images", "videos", "manuals", "new"}:
+        if item.is_dir() and item.name.lower() in {"images", "videos", "manuals", "new", "patch"}:
+            continue
+        # For disc systems stored in root ROM folders, only process incoming archives (.zip/.7z/.rar)
+        if meta["kind"] == "disc":
+            if not (item.is_file() and item.suffix.lower() in {".zip", ".7z", ".rar"}):
+                continue
+        if item.is_file() and (item.suffix.lower() in {".m3u", ".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".py", ".pyw", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db", fmt.lower()} or (item.suffix.lower() == ".sh" and sys_id != "ports")):
             continue
         tmp_work = pathlib.Path(tempfile.mkdtemp(prefix=f"rss_{sys_id}_"))
         try:
@@ -617,6 +653,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                     outputs.append(dst)
                     consumed_sources.append(item)
                     continue
+                if stage_cb: stage_cb(f"extracting {item.name}", None)
                 if not extract_with_7z(tools, item, tmp_work):
                     errors.append(f"[{sys_id}] Failed extracting {item.name}")
                     continue
@@ -627,6 +664,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 work_item = extracted[0]
 
             if meta["kind"] == "cart":
+                if stage_cb: stage_cb(f"compressing {item.stem}", None)
                 dst = stage_dir / (f"{item.stem}.zip" if fmt == ".zip" else work_item.name)
                 ok = convert_cart_to_zip(tools, work_item, dst) if fmt == ".zip" else bool(shutil.copy2(work_item, dst))
                 if ok:
@@ -635,6 +673,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 else:
                     errors.append(f"[{sys_id}] Failed converting {item.name}")
             elif sys_id == "jaguarcd" and fmt == ".bigpimg":
+                if stage_cb: stage_cb(f"BigPEmu {item.stem}", None)
                 cue = next((f for f in tmp_work.rglob("*") if f.suffix.lower() in {".cue", ".cdi"}), work_item)
                 dst = stage_dir / f"{item.stem}.bigpimg"
                 if convert_jaguarcd_bigpimg(tools, cue, dst, tools.get("_bigpemu_keys", "{ESC},{DOWN},{DOWN},{DOWN},{ENTER},{ENTER}")):
@@ -643,14 +682,16 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 else:
                     errors.append(f"[{sys_id}] BigPEmu conversion failed for {item.name}")
             elif sys_id in {"gamecube", "wii"} and fmt == ".rvz":
+                if stage_cb: stage_cb(f"RVZ {item.stem}", 0.0)
                 disc = next((f for f in tmp_work.rglob("*") if f.suffix.lower() in {".iso", ".gcm", ".wbfs", ".gcz", ".ciso"}), work_item)
                 dst = stage_dir / f"{item.stem}.rvz"
-                if convert_to_rvz(tools, disc, dst):
+                if convert_to_rvz(tools, disc, dst, progress_cb=progress_cb):
                     outputs.append(dst)
                     consumed_sources.append(item)
                 else:
                     errors.append(f"[{sys_id}] DolphinTool RVZ failed for {item.name}")
             elif sys_id in {"xbox", "xbox360"} and fmt in {".xiso", ".cso", ".cci", ".god", ".zar"}:
+                if stage_cb: stage_cb(f"XGDTool {item.stem}", None)
                 res_out = convert_xbox_xgd(tools, work_item, stage_dir, fmt)
                 if res_out:
                     outputs.append(res_out)
@@ -658,6 +699,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 else:
                     errors.append(f"[{sys_id}] XGDTool {fmt} failed for {item.name}")
             elif sys_id == "wiiu" and fmt == ".wua":
+                if stage_cb: stage_cb(f"WUA {item.stem}", None)
                 dst = stage_dir / f"{item.stem}.wua"
                 if convert_wiiu_wua(tools, work_item.parent if work_item.is_file() else work_item, dst):
                     outputs.append(dst)
@@ -665,9 +707,27 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 else:
                     errors.append(f"[{sys_id}] zarchive .wua failed for {item.name}")
             elif fmt == ".chd":
+                pre_chds = [f for f in tmp_work.rglob("*") if f.suffix.lower() == ".chd"]
+                if pre_chds:
+                    if stage_cb: stage_cb(f"verifying CHD {item.stem}", None)
+                    all_ok = True
+                    for pc in pre_chds:
+                        ver = build_tool_cmd(tools, "chdman", ["verify", "-i", str(pc)])
+                        if subprocess.run(ver, capture_output=True).returncode != 0:
+                            all_ok = False
+                            break
+                        dst_pc = stage_dir / pc.name
+                        shutil.copy2(pc, dst_pc)
+                        outputs.append(dst_pc)
+                    if all_ok:
+                        consumed_sources.append(item)
+                    else:
+                        errors.append(f"[{sys_id}] pre-packaged CHD failed verify in {item.name}")
+                    continue
+                if stage_cb: stage_cb(f"CHD {item.stem}", 0.0)
                 cue = next((f for f in tmp_work.rglob("*") if f.suffix.lower() in {".cue", ".gdi", ".iso", ".ccd"}), work_item)
                 dst = stage_dir / f"{item.stem}.chd"
-                if convert_to_chd(tools, cue, dst, dvd=(sys_id in {"ps2", "psp"})):
+                if convert_to_chd(tools, cue, dst, dvd=(sys_id in {"ps2", "psp"}), progress_cb=progress_cb):
                     outputs.append(dst)
                     consumed_sources.append(item)
                 else:
@@ -684,7 +744,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
 
     return outputs, consumed_sources, errors
 
-def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigManager, stage_root: pathlib.Path, log_fn) -> tuple[dict, set[pathlib.Path], list[str]]:
+def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigManager, stage_root: pathlib.Path, log_fn, status_cb=None) -> tuple[dict, set[pathlib.Path], list[str]]:
     max_workers = max(1, min(3, int(cfg_mgr.cfg["General"].get("concurrency", "2") or 2)))
     max_discs = 1 if max_workers <= 2 else 2
     tools = dict(cfg_mgr.cfg["Tools"]); tools["_bigpemu_keys"] = cfg_mgr.cfg["General"].get("bigpemu_keys", "{ESC},{DOWN},{DOWN},{DOWN},{ENTER},{ENTER}")
@@ -694,24 +754,50 @@ def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigM
     results: dict[tuple[str, str], list[pathlib.Path]] = {}
     all_consumed: set[pathlib.Path] = set()
     all_errors: list[str] = []
+    total_jobs = max(1, len(tasks))
+    completed_jobs = 0
+    sub_pcts: dict[str, float] = {}
+    sub_stages: dict[str, str] = {}
+    lock = threading.Lock()
+
+    def emit_status():
+        if not status_cb:
+            return
+        with lock:
+            frac = sum(v / 100.0 for v in sub_pcts.values())
+            overall = ((completed_jobs + frac) / total_jobs) * 100.0
+            labels = []
+            for _, tk_k, sid in active:
+                k = f"{tk_k}:{sid}"
+                st = sub_stages.get(k, "queued")
+                if k in sub_pcts:
+                    labels.append(f"{sid} [{st} {sub_pcts[k]:.1f}%]")
+                else:
+                    labels.append(f"{sid} [{st}]")
+            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  • {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
+        status_cb(overall, txt)
 
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         while pending or active:
             done_now = [a for a in active if a[0].done()]
             for fut, t_key, sys_id in done_now:
                 active.remove((fut, t_key, sys_id))
+                with lock:
+                    sub_pcts.pop(f"{t_key}:{sys_id}", None)
+                    sub_stages.pop(f"{t_key}:{sys_id}", None)
+                    completed_jobs += 1
                 outs, consumed, errs = fut.result()
                 results[(t_key, sys_id)] = outs
                 all_consumed.update(consumed)
                 all_errors.extend(errs)
                 log_fn(f"[CONVERT DONE] {t_key.upper()} -> {sys_id}: {len(outs)} ready, {len(errs)} error(s)")
+                emit_status()
 
             while len(active) < max_workers and pending:
                 active_discs = sum(1 for _, _, s in active if SYSTEM_CATALOG[s]["kind"] == "disc")
                 pick_idx = None
                 for idx, (t_key, sys_id, fmt) in enumerate(pending):
-                    is_disc = SYSTEM_CATALOG[sys_id]["kind"] == "disc"
-                    if is_disc and active_discs >= max_discs:
+                    if SYSTEM_CATALOG[sys_id]["kind"] == "disc" and active_discs >= max_discs:
                         continue
                     pick_idx = idx
                     break
@@ -722,170 +808,28 @@ def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigM
                 st_dir = stage_root / t_key / sys_id
                 st_dir.mkdir(parents=True, exist_ok=True)
                 log_fn(f"[CONVERT START] {t_key.upper()} -> {sys_id} ({fmt})")
-                fut = pool.submit(convert_system_for_target, sys_id, fmt, src_dir, st_dir, tools, log_fn)
+                jk = f"{t_key}:{sys_id}"
+                sub_stages[jk] = "starting"
+                def make_cbs(k):
+                    def _pct_cb(val):
+                        with lock:
+                            sub_pcts[k] = max(0.0, min(100.0, val))
+                        emit_status()
+                    def _stg_cb(stg, val=None):
+                        with lock:
+                            sub_stages[k] = stg
+                            if val is not None:
+                                sub_pcts[k] = max(0.0, min(100.0, val))
+                        emit_status()
+                    return _pct_cb, _stg_cb
+                pcb, scb = make_cbs(jk)
+                fut = pool.submit(convert_system_for_target, sys_id, fmt, src_dir, st_dir, tools, log_fn, pcb, scb)
                 active.append((fut, t_key, sys_id))
+                emit_status()
 
             time.sleep(0.25)
 
     return results, all_consumed, all_errors
-
-import tkinter as tk
-from tkinter import filedialog, messagebox, scrolledtext, ttk
-
-class RomSyncStudioApp(tk.Tk):
-    def __init__(self):
-        super().__init__()
-        self.title("RomSyncStudio - Portable Cross-Platform ROM Manager")
-        self.geometry("1040x760")
-        self.cfg_mgr = ConfigManager()
-        self.cfg_mgr.increment_run_and_maybe_backup()
-        self.nb = ttk.Notebook(self)
-        self.nb.pack(fill="both", expand=True, padx=8, pady=8)
-
-        self.tab_run = ttk.Frame(self.nb)
-        self.tab_src = ttk.Frame(self.nb)
-        self.tab_dst = ttk.Frame(self.nb)
-        self.tab_tools = ttk.Frame(self.nb)
-        self.tab_bios = ttk.Frame(self.nb)
-        self.tab_about = ttk.Frame(self.nb)
-
-        for tab, label in [
-            (self.tab_run, "Run Sync"),
-            (self.tab_src, "1. Sources & Systems"),
-            (self.tab_dst, "2. Destinations & Formats"),
-            (self.tab_tools, "3. Converters"),
-            (self.tab_bios, "BIOS Audit"),
-            (self.tab_about, "About / Export"),
-        ]:
-            self.nb.add(tab, text=label)
-
-        self._build_run_tab()
-        self._build_sources_tab()
-        self._build_destinations_tab()
-        self._build_tools_tab()
-        self._build_bios_tab()
-        self._build_about_tab()
-
-    def _build_run_tab(self):
-        top = ttk.LabelFrame(self.tab_run, text="Target Destinations & Parallel Workers", padding=8)
-        top.pack(fill="x", padx=8, pady=6)
-
-        self.target_vars = {}
-        active_t = set(self.cfg_mgr.cfg["General"].get("active_targets", "batocera").split(","))
-        for idx, (t_key, label) in enumerate([("batocera", "Batocera"), ("pi", "Raspberry Pi"), ("bazzite", "Bazzite")]):
-            v = tk.BooleanVar(value=(t_key in active_t))
-            self.target_vars[t_key] = v
-            ttk.Checkbutton(top, text=label, variable=v).grid(row=0, column=idx, padx=10, sticky="w")
-
-        self.conc_var = tk.StringVar(value=self.cfg_mgr.cfg["General"].get("concurrency", "2"))
-        c_frame = ttk.Frame(top)
-        c_frame.grid(row=1, column=0, columnspan=4, sticky="w", pady=(8, 2))
-        ttk.Label(c_frame, text="Simultaneous Conversions:").pack(side="left")
-        for n in ("1", "2", "3"):
-            ttk.Radiobutton(c_frame, text=n, value=n, variable=self.conc_var).pack(side="left", padx=6)
-        ttk.Label(
-            top,
-            text="Note: Higher settings finish faster, but lower-RAM systems may slow down or run out of memory on large disc images.\n"
-                 "Scheduler caps disc systems at max 1 active on '2' and max 2 active on '3', pairing them with non-blocking cart slots.",
-            foreground="#444",
-        ).grid(row=2, column=0, columnspan=4, sticky="w", pady=(2, 4))
-
-        sys_box = ttk.LabelFrame(self.tab_run, text="Systems to Process (Enabled in Setup)", padding=8)
-        sys_box.pack(fill="both", expand=True, padx=8, pady=4)
-        self.run_sys_vars = {}
-        enabled_ids = [s for s in SYSTEM_CATALOG if self.cfg_mgr.cfg["SystemsEnabled"].getboolean(s, True)]
-        for i, sys_id in enumerate(enabled_ids):
-            v = tk.BooleanVar(value=True)
-            self.run_sys_vars[sys_id] = v
-            ttk.Checkbutton(sys_box, text=f"{SYSTEM_CATALOG[sys_id]['name']} ({sys_id})", variable=v).grid(row=i // 3, column=i % 3, sticky="w", padx=8, pady=2)
-
-        btn_bar = ttk.Frame(self.tab_run)
-        btn_bar.pack(fill="x", padx=8, pady=4)
-        self.btn_start = ttk.Button(btn_bar, text="Start Conversion & Sync", command=self._start_batch)
-        self.btn_start.pack(side="left")
-        self.log_box = scrolledtext.ScrolledText(self.tab_run, height=11, state="disabled")
-        self.log_box.pack(fill="both", expand=True, padx=8, pady=(0, 8))
-
-
-
-    def _update_disc_pct(self, sys_id: str, out_fmt: str, disc_pct: float):
-        if not hasattr(self, "_total_jobs") or not self._total_jobs:
-            return
-        if not hasattr(self, "_disc_progress"):
-            self._disc_progress = {}
-        key = f"{sys_id} ({out_fmt})"
-        self._disc_progress[key] = max(0.0, min(100.0, float(disc_pct)))
-        sub_fraction = sum(v / 100.0 for v in self._disc_progress.values())
-        overall = ((self._completed_jobs + sub_fraction) / self._total_jobs) * 100.0
-        parts = []
-        for s in sorted(getattr(self, "_active_systems", set())):
-            if s in self._disc_progress:
-                parts.append(f"{s} {self._disc_progress[s]:.1f}%")
-            else:
-                parts.append(s)
-        active_txt = ("Active: " + ", ".join(parts)) if parts else "Processing..."
-        self._set_progress(overall, f"{active_txt}  [{self._completed_jobs}/{self._total_jobs}]")
-
-    def _run_cmd_with_progress(self, cmd, sys_id: str, out_fmt: str, cwd=None):
-        """Run CLI tool and parse live % updates from chdman / DolphinTool carriage-return output."""
-        creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        proc = subprocess.Popen(
-            cmd,
-            cwd=cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            bufsize=0,
-            creationflags=creationflags,
-        )
-        buf = bytearray()
-        tail_lines = []
-        pct_re = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%")
-        while True:
-            ch = proc.stdout.read(1)
-            if not ch:
-                break
-            if ch in (b"\r", b"\n"):
-                if buf:
-                    line = buf.decode("utf-8", errors="replace").strip()
-                    buf.clear()
-                    if line:
-                        m = pct_re.search(line)
-                        if m:
-                            try:
-                                self._update_disc_pct(sys_id, out_fmt, float(m.group(1)))
-                            except ValueError:
-                                pass
-                        else:
-                            tail_lines.append(line)
-                            if len(tail_lines) > 25:
-                                tail_lines.pop(0)
-            else:
-                buf.append(ch[0])
-        rc = proc.wait()
-        if hasattr(self, "_disc_progress"):
-            self._disc_progress.pop(f"{sys_id} ({out_fmt})", None)
-        return rc, "\n".join(tail_lines)
-
-    def _set_progress(self, pct: float, status_text: str):
-        def _apply():
-            if hasattr(self, "progress_bar"):
-                val = max(0.0, min(100.0, float(pct)))
-                self.progress_bar["value"] = val
-                self.progress_pct_var.set(f"{int(round(val))}%")
-            if hasattr(self, "status_var") and status_text:
-                self.status_var.set(status_text)
-        self.after(0, _apply)
-
-    def _log(self, msg: str):
-        line = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
-        self.run_log_lines.append(line)
-        self.after(0, self._append_log_ui, line)
-
-    def _append_log_ui(self, line: str):
-        self.log_box.configure(state="normal")
-        self.log_box.insert("end", line + "\n")
-        self.log_box.see("end")
-        self.log_box.configure(state="disabled")
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -898,6 +842,23 @@ class RomSyncStudioApp(tk.Tk):
         self.cfg_mgr = ConfigManager()
         self.log_lines = []
         self._build_ui()
+        self.after(300, self._check_missing_tools_startup)
+
+    def _check_missing_tools_startup(self):
+        core = ["7z", "chdman", "DolphinTool", "maxcso", "XGDTool", "zarchive"]
+        missing = [t for t in core if not self.cfg_mgr.cfg["Tools"].get(t, "").strip()]
+        if missing:
+            msg = "Missing converters: " + ", ".join(missing) + ". Check tab '3. Converters' or extract tools/."
+            send_error_toast("RomSyncStudio - Missing Converters", msg)
+            self.log(f"[STARTUP] {msg}")
+
+    def _set_progress(self, pct: float, status_text: str):
+        def _apply():
+            val = max(0.0, min(100.0, float(pct)))
+            self.progress_bar["value"] = val
+            self.progress_pct_var.set(f"{int(round(val))}%")
+            self.status_var.set(status_text)
+        self.after(0, _apply)
 
     def log(self, msg: str):
         stamp = datetime.now().strftime("%H:%M:%S")
@@ -920,7 +881,7 @@ class RomSyncStudioApp(tk.Tk):
         nb.add(self.tab_sources, text="1. Sources & Systems")
         nb.add(self.tab_dests, text="2. Destinations & Formats")
         nb.add(self.tab_tools, text="3. Converters")
-        nb.add(self.tab_bios, text="BIOS Audit")
+        nb.add(self.tab_bios, text="BIOS & Library Sync")
         nb.add(self.tab_about, text="About")
 
         self._build_run_tab()
@@ -986,7 +947,19 @@ class RomSyncStudioApp(tk.Tk):
         self.start_btn.pack(side="left")
         ttk.Label(btn_row, text="Reminder: PlayStation 1 .pbp EBOOTs belong in 'psx', not 'psp' when emulating.", foreground="#884400").pack(side="right")
 
-        self.log_box = tk.Text(self.tab_run, height=11, wrap="word")
+        prog_box = ttk.Frame(self.tab_run)
+        prog_box.pack(fill="x", padx=8, pady=(0, 4))
+        self.status_var = tk.StringVar(value="Idle — ready to process.")
+        self.status_lbl = ttk.Label(prog_box, textvariable=self.status_var, font=("Segoe UI", 9, "bold"), justify="left", anchor="w")
+        self.status_lbl.pack(fill="x", anchor="w", pady=(0, 3))
+        bar_row = ttk.Frame(prog_box)
+        bar_row.pack(fill="x")
+        self.progress_bar = ttk.Progressbar(bar_row, mode="determinate", maximum=100)
+        self.progress_bar.pack(side="left", fill="x", expand=True)
+        self.progress_pct_var = tk.StringVar(value="0%")
+        ttk.Label(bar_row, textvariable=self.progress_pct_var, font=("Segoe UI", 9, "bold"), width=5, anchor="e").pack(side="right", padx=(8, 0))
+
+        self.log_box = tk.Text(self.tab_run, height=10, wrap="word")
         self.log_box.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
     def _make_collapsible_category(self, parent, title: str, expanded: bool = True):
@@ -1050,7 +1023,7 @@ class RomSyncStudioApp(tk.Tk):
                 self.src_enabled_vars[sys_id], self.src_path_vars[sys_id] = ev, pv
                 ttk.Checkbutton(body, text=f"{sys_id} ({meta['name']})", variable=ev, width=34).grid(row=row, column=0, sticky="w", padx=4, pady=2)
                 ttk.Entry(body, textvariable=pv).grid(row=row, column=1, sticky="ew", padx=4)
-                ttk.Button(body, text="Browse", command=lambda v=pv: v.set(filedialog.askdirectory() or v.get())).grid(row=row, column=2, padx=2)
+                ttk.Button(body, text="Browse", command=lambda s=sys_id, v=pv: self._browse_source_folder(s, v)).grid(row=row, column=2, padx=2)
                 row += 1
                 for ep in meta.get("extra_paths", []):
                     epv = tk.StringVar(value=self.cfg_mgr.cfg["ExtraSources"].get(f"{sys_id}.{ep}", ""))
@@ -1156,18 +1129,35 @@ class RomSyncStudioApp(tk.Tk):
     def _build_bios_tab(self):
         box = ttk.Frame(self.tab_bios, padding=10)
         box.pack(fill="both", expand=True)
+
+        bios_lf = ttk.LabelFrame(box, text="BIOS Verification", padding=8)
+        bios_lf.pack(fill="both", expand=True, pady=(0, 8))
         self.bios_target_v = tk.StringVar(value="batocera")
         self.bios_json_v = tk.StringVar(value="")
-        row1 = ttk.Frame(box)
+        row1 = ttk.Frame(bios_lf)
         row1.pack(fill="x", pady=4)
         ttk.Label(row1, text="Destination:").pack(side="left")
         ttk.Combobox(row1, textvariable=self.bios_target_v, values=["batocera", "pi", "bazzite"], state="readonly", width=14).pack(side="left", padx=6)
         ttk.Label(row1, text="Optional bios_status.json:").pack(side="left", padx=(10, 4))
-        ttk.Entry(row1, textvariable=self.bios_json_v, width=40).pack(side="left")
+        ttk.Entry(row1, textvariable=self.bios_json_v, width=38).pack(side="left")
         ttk.Button(row1, text="Browse", command=lambda: self.bios_json_v.set(filedialog.askopenfilename() or self.bios_json_v.get())).pack(side="left", padx=4)
         ttk.Button(row1, text="Run BIOS Audit", command=self._run_bios_audit).pack(side="left", padx=6)
-        self.bios_out = tk.Text(box, height=22, wrap="word")
-        self.bios_out.pack(fill="both", expand=True, pady=6)
+        self.bios_out = tk.Text(bios_lf, height=9, wrap="word")
+        self.bios_out.pack(fill="both", expand=True, pady=(4, 0))
+
+        sync_lf = ttk.LabelFrame(box, text="Full Library Sync (Compare All Base Source ROM Folders -> Destination)", padding=8)
+        sync_lf.pack(fill="both", expand=True)
+        s_row = ttk.Frame(sync_lf)
+        s_row.pack(fill="x", pady=4)
+        ttk.Label(s_row, text="Target Destination:").pack(side="left")
+        self.lib_target_v = tk.StringVar(value="batocera")
+        ttk.Combobox(s_row, textvariable=self.lib_target_v, values=["batocera", "pi", "bazzite"], state="readonly", width=14).pack(side="left", padx=6)
+        self.lib_del_old_v = tk.BooleanVar(value=True)
+        ttk.Checkbutton(s_row, text="Remove older superseded versions at destination", variable=self.lib_del_old_v).pack(side="left", padx=10)
+        self.btn_lib_scan = ttk.Button(s_row, text="Scan & Sync Missing ROMs", command=self._start_library_sync)
+        self.btn_lib_scan.pack(side="right", padx=4)
+        self.lib_out = tk.Text(sync_lf, height=11, wrap="word")
+        self.lib_out.pack(fill="both", expand=True, pady=(4, 0))
 
     def _build_about_tab(self):
         box = ttk.Frame(self.tab_about, padding=16)
@@ -1200,10 +1190,37 @@ class RomSyncStudioApp(tk.Tk):
         else:
             messagebox.showwarning("Packaged Binary", "Run from the .py script directly to copy source, or keep RomSyncStudio.py alongside the executable.")
 
+    def _browse_source_folder(self, sys_id: str, var: tk.StringVar):
+        chosen = filedialog.askdirectory(title=f"Select Source Folder for {sys_id}")
+        if not chosen:
+            return
+        meta = SYSTEM_CATALOG[sys_id]
+        p_obj = pathlib.Path(chosen)
+        if meta["kind"] == "cart" and p_obj.name.lower() != "new":
+            existing_new = next((d for d in p_obj.iterdir() if d.is_dir() and d.name.lower() == "new"), None) if p_obj.exists() else None
+            if existing_new is not None:
+                chosen = str(existing_new)
+            elif messagebox.askyesno(
+                "Create NEW Subfolder?",
+                f"Create and use a 'NEW' subfolder inside:\n{chosen}\n\n"
+                f"• Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
+                f"• No = Uses '{chosen}' directly",
+            ):
+                new_dir = p_obj / "NEW"
+                new_dir.mkdir(parents=True, exist_ok=True)
+                chosen = str(new_dir)
+        var.set(chosen)
+
     def _autodetect_sources(self):
         base = filedialog.askdirectory(title="Select Base Source ROMs Folder")
         if not base:
             return
+        create_new = messagebox.askyesno(
+            "Create NEW Subfolders?",
+            "Create 'NEW' subfolders inside cartridge and home computer system folders that do not already have one?\n\n"
+            "• Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
+            "• No = Uses existing folders only",
+        )
         base_p = pathlib.Path(base)
         matched = 0
         for sub in sorted(base_p.iterdir()):
@@ -1215,7 +1232,13 @@ class RomSyncStudioApp(tk.Tk):
                 continue
             meta = SYSTEM_CATALOG[sys_id]
             new_sub = next((d for d in sub.iterdir() if d.is_dir() and d.name.lower() == "new"), None)
-            chosen = new_sub if (meta["kind"] == "cart" and new_sub) else sub
+            if meta["kind"] == "cart":
+                if new_sub is None and create_new:
+                    new_sub = sub / "NEW"
+                    new_sub.mkdir(parents=True, exist_ok=True)
+                chosen = new_sub if new_sub is not None else sub
+            else:
+                chosen = sub
             self.src_path_vars[sys_id].set(str(chosen))
             matched += 1
             for ep in meta.get("extra_paths", []):
@@ -1317,6 +1340,143 @@ class RomSyncStudioApp(tk.Tk):
         self.cfg_mgr.save()
         messagebox.showinfo("Saved", "Converter paths saved.")
 
+    def _lib_log(self, msg: str):
+        self.after(0, lambda: (self.lib_out.insert("end", msg + "\n"), self.lib_out.see("end")))
+
+    def _start_library_sync(self):
+        t_key = self.lib_target_v.get()
+        t_cfg = dict(self.cfg_mgr.cfg[f"Target_{t_key}"])
+        if not t_cfg.get("base_roms_path", "").strip():
+            messagebox.showwarning("Missing Destination", f"Configure Base ROMs Path for {t_key.upper()} in tab '2. Destinations & Formats' first.")
+            return
+        self.lib_out.delete("1.0", "end")
+        self.btn_lib_scan.config(state="disabled")
+        threading.Thread(target=self._run_library_sync_worker, args=(t_key, t_cfg, self.lib_del_old_v.get()), daemon=True).start()
+
+    def _run_library_sync_worker(self, t_key: str, t_cfg: dict, del_old: bool):
+        skip_dirs = {"new", "images", "videos", "manuals", "imgs", "patch", "patches"}
+        skip_exts = {".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".nfo", ".dat", ".bak", ".py", ".pyw", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db"}
+        raw_arch_exts = {".7z", ".rar"}
+        try:
+            preset_meta = TARGET_PRESETS[t_key].get(t_cfg.get("preset", ""), {"aliases": {}, "m3u_style": "hidden_folder"})
+            plan = []
+            total_new = 0
+            total_upg = 0
+
+            for sys_id, meta in SYSTEM_CATALOG.items():
+                if not self.cfg_mgr.cfg["SystemsEnabled"].getboolean(sys_id, True):
+                    continue
+                src_str = self.cfg_mgr.cfg["Sources"].get(sys_id, "").strip()
+                if not src_str:
+                    continue
+                src_p = pathlib.Path(src_str)
+                base_sys_dir = src_p.parent if src_p.name.lower() == "new" else src_p
+                if not base_sys_dir.is_dir():
+                    continue
+
+                candidates = []
+                for item in sorted(base_sys_dir.iterdir()):
+                    if item.name.startswith((".", "_")):
+                        continue
+                    if item.is_dir():
+                        if item.name.lower() in skip_dirs:
+                            continue
+                        if item.suffix.lower() in {".m3u", ".ps3"} or sys_id in {"wiiu", "ps3"}:
+                            candidates.append(item)
+                        continue
+                    ext = item.suffix.lower()
+                    if ext in skip_exts:
+                        continue
+                    if meta["kind"] == "disc" and ext in raw_arch_exts:
+                        continue
+                    candidates.append(item)
+
+                if not candidates:
+                    continue
+
+                self._lib_log(f"[SCAN] {sys_id}: checking {len(candidates)} local item(s) against {t_key.upper()}...")
+                mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
+                dst_sys_dir = f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
+                inv = scan_destination_inventory(t_cfg, dst_sys_dir)
+                brand_new, _dupes, upgrades = classify_transfers(candidates, inv)
+                if brand_new or upgrades:
+                    plan.append((sys_id, mapped_sys, dst_sys_dir, brand_new, upgrades))
+                    total_new += len(brand_new)
+                    total_upg += len(upgrades)
+                    self._lib_log(f"  -> {sys_id}: {len(brand_new)} missing, {len(upgrades)} newer version(s)")
+
+            if not plan:
+                self._lib_log("\nAll enabled local base libraries are already in sync with " + t_key.upper() + "!")
+                return
+
+            summary_lines = [f"Found {total_new} missing ROM(s) and {total_upg} newer version(s) to sync to {t_key.upper()}:\n"]
+            for sys_id, mapped_sys, _, bnew, upgs in plan:
+                summary_lines.append(f"[{sys_id} -> {mapped_sys}] +{len(bnew)} new, ^{len(upgs)} upgrade(s)")
+                for f in bnew[:5]:
+                    summary_lines.append(f"   + {f.name}")
+                if len(bnew) > 5:
+                    summary_lines.append(f"   ... and {len(bnew) - 5} more")
+                for f, olds in upgs[:5]:
+                    summary_lines.append(f"   ^ {f.name} (replaces {', '.join(olds)})")
+
+            ev = threading.Event()
+            ans = {"ok": False}
+            def confirm_sync():
+                ans["ok"] = messagebox.askyesno(
+                    f"Sync {total_new + total_upg} ROM(s) to {t_key.upper()}?",
+                    "\n".join(summary_lines[:28]) + ("\n..." if len(summary_lines) > 28 else "") + "\n\nProceed with transfer?",
+                )
+                ev.set()
+            self.after(0, confirm_sync)
+            ev.wait()
+
+            if not ans["ok"]:
+                self._lib_log("\nLibrary sync cancelled by user.")
+                return
+
+            med = detect_storage_medium(t_cfg.get("base_roms_path", ""), t_cfg.get("mode", "Local/SMB")) if t_cfg.get("medium") == "Auto" else t_cfg.get("medium", "External HDD")
+            pacing = MEDIUM_PACING[med]
+            self._lib_log(f"\n[TRANSFER START] Target={t_key.upper()} | Medium={med}")
+            copied = 0
+            errors = 0
+
+            for sys_id, mapped_sys, dst_sys_dir, bnew, upgs in plan:
+                extra_dirs = set()
+                for f in list(bnew) + [u[0] for u in upgs]:
+                    if f.suffix.lower() == ".m3u" and f.is_file():
+                        for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
+                            rel = line.strip().replace("\\", "/")
+                            if "/" in rel:
+                                sub_folder = f.parent / rel.split("/")[0]
+                                if sub_folder.is_dir():
+                                    extra_dirs.add(sub_folder)
+
+                for d in sorted(extra_dirs):
+                    self._lib_log(f"[SYNC DIR] {mapped_sys}/{d.name}")
+                    if not transfer_item(t_cfg, d, dst_sys_dir, pacing):
+                        errors += 1
+                        self._lib_log(f"[ERROR] Failed copying companion folder {d.name}")
+
+                queue = list(bnew) + [f for f, _ in upgs]
+                for item in queue:
+                    if transfer_item(t_cfg, item, dst_sys_dir, pacing):
+                        copied += 1
+                        self._lib_log(f"[OK] {mapped_sys}: {item.name}")
+                    else:
+                        errors += 1
+                        self._lib_log(f"[ERROR] Failed transferring {mapped_sys}/{item.name}")
+
+                if del_old and upgs:
+                    old_rels = [r for _, rlist in upgs for r in rlist]
+                    delete_remote_old_files(t_cfg, dst_sys_dir, old_rels)
+                    self._lib_log(f"[CLEANED] Removed {len(old_rels)} superseded file(s) in {mapped_sys}")
+
+                time.sleep(pacing["batch_pause_s"])
+
+            self._lib_log(f"\n[SYNC COMPLETE] Copied {copied} item(s) to {t_key.upper()} ({errors} error(s)).")
+        finally:
+            self.after(0, lambda: self.btn_lib_scan.config(state="normal"))
+
     def _run_bios_audit(self):
         t_key = self.bios_target_v.get()
         sec = f"Target_{t_key}"
@@ -1368,7 +1528,8 @@ class RomSyncStudioApp(tk.Tk):
         all_errors = []
         try:
             tasks = [(t, s, self.cfg_mgr.cfg[f"Target_{t}"].get(f"fmt.{s}", SYSTEM_CATALOG[s]["default_fmt"])) for t in targets for s in systems]
-            results, consumed_sources, conv_errors = run_parallel_conversions(tasks, self.cfg_mgr, stage_root, self.log)
+            self._set_progress(0, f"Starting {len(tasks)} job(s)...")
+            results, consumed_sources, conv_errors = run_parallel_conversions(tasks, self.cfg_mgr, stage_root, self.log, status_cb=self._set_progress)
             all_errors.extend(conv_errors)
 
             for t_key in targets:
@@ -1400,7 +1561,8 @@ class RomSyncStudioApp(tk.Tk):
                         dupe_act, del_old = box["ans"]
 
                     queue = list(brand_new) + [f for f, _ in upgrades] + ([f for f, _ in dupes] if dupe_act == "overwrite" else [])
-                    for item in queue:
+                    for idx_q, item in enumerate(queue, 1):
+                        self._set_progress(100, f"Transferring {t_key.upper()}/{mapped_sys}: {item.name} ({idx_q}/{len(queue)})")
                         if transfer_item(t_cfg, item, dst_sys_dir, pacing):
                             self.log(f"[OK] {t_key.upper()}/{mapped_sys}: {item.name}")
                         else:
@@ -1411,6 +1573,7 @@ class RomSyncStudioApp(tk.Tk):
                     time.sleep(pacing["batch_pause_s"])
 
             if consumed_sources and not all_errors:
+                self._set_progress(100, f"Cleanup: moving {len(consumed_sources)} source item(s) to Trash...")
                 for src_item in sorted(consumed_sources):
                     move_to_trash(src_item)
                 self.log(f"[CLEANUP] Moved {len(consumed_sources)} processed source item(s) to Trash/Recycle Bin.")
@@ -1418,6 +1581,7 @@ class RomSyncStudioApp(tk.Tk):
             shutil.rmtree(stage_root, ignore_errors=True)
             log_path = APP_DIR / f"RomSyncStudio_run_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
             log_path.write_text("\n".join(self.log_lines) + "\n", encoding="utf-8")
+            self._set_progress(100, "Complete — all tasks finished.")
             self.log(f"Run complete. Log saved to: {log_path}")
             if all_errors:
                 send_error_toast("RomSyncStudio - Errors Occurred", f"{len(all_errors)} item(s) failed. Check {log_path.name}.")
@@ -1427,6 +1591,7 @@ class RomSyncStudioApp(tk.Tk):
 if __name__ == "__main__":
     app = RomSyncStudioApp()
     app.mainloop()
+
 
 
 
