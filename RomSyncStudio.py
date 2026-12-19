@@ -806,6 +806,76 @@ class RomSyncStudioApp(tk.Tk):
         self.log_box = scrolledtext.ScrolledText(self.tab_run, height=11, state="disabled")
         self.log_box.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
+
+
+    def _update_disc_pct(self, sys_id: str, out_fmt: str, disc_pct: float):
+        if not hasattr(self, "_total_jobs") or not self._total_jobs:
+            return
+        if not hasattr(self, "_disc_progress"):
+            self._disc_progress = {}
+        key = f"{sys_id} ({out_fmt})"
+        self._disc_progress[key] = max(0.0, min(100.0, float(disc_pct)))
+        sub_fraction = sum(v / 100.0 for v in self._disc_progress.values())
+        overall = ((self._completed_jobs + sub_fraction) / self._total_jobs) * 100.0
+        parts = []
+        for s in sorted(getattr(self, "_active_systems", set())):
+            if s in self._disc_progress:
+                parts.append(f"{s} {self._disc_progress[s]:.1f}%")
+            else:
+                parts.append(s)
+        active_txt = ("Active: " + ", ".join(parts)) if parts else "Processing..."
+        self._set_progress(overall, f"{active_txt}  [{self._completed_jobs}/{self._total_jobs}]")
+
+    def _run_cmd_with_progress(self, cmd, sys_id: str, out_fmt: str, cwd=None):
+        """Run CLI tool and parse live % updates from chdman / DolphinTool carriage-return output."""
+        creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=0,
+            creationflags=creationflags,
+        )
+        buf = bytearray()
+        tail_lines = []
+        pct_re = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%")
+        while True:
+            ch = proc.stdout.read(1)
+            if not ch:
+                break
+            if ch in (b"\r", b"\n"):
+                if buf:
+                    line = buf.decode("utf-8", errors="replace").strip()
+                    buf.clear()
+                    if line:
+                        m = pct_re.search(line)
+                        if m:
+                            try:
+                                self._update_disc_pct(sys_id, out_fmt, float(m.group(1)))
+                            except ValueError:
+                                pass
+                        else:
+                            tail_lines.append(line)
+                            if len(tail_lines) > 25:
+                                tail_lines.pop(0)
+            else:
+                buf.append(ch[0])
+        rc = proc.wait()
+        if hasattr(self, "_disc_progress"):
+            self._disc_progress.pop(f"{sys_id} ({out_fmt})", None)
+        return rc, "\n".join(tail_lines)
+
+    def _set_progress(self, pct: float, status_text: str):
+        def _apply():
+            if hasattr(self, "progress_bar"):
+                val = max(0.0, min(100.0, float(pct)))
+                self.progress_bar["value"] = val
+                self.progress_pct_var.set(f"{int(round(val))}%")
+            if hasattr(self, "status_var") and status_text:
+                self.status_var.set(status_text)
+        self.after(0, _apply)
+
     def _log(self, msg: str):
         line = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
         self.run_log_lines.append(line)
