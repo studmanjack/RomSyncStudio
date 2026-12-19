@@ -19,21 +19,25 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 ## Key Features
 
 - **Multi-Target Simultaneous Sync:** Convert and deploy a single source library to **Batocera**, **Raspberry Pi**, and **Bazzite** in one pass, with per-system output format radio buttons tailored independently for each target device.
+- **Live Stacked Stage & Per-Disc Progress Bar:** Displays each active system on its own line alongside its current task stage (`extracting`, `compressing`, `CHD`, `RVZ`, `Transferring`, `Cleanup`) and real-time completion percentages streamed directly from `chdman` and `DolphinTool`, above a full-width progress bar and startup missing-converter alert.
+- **CD/DVD Archive-Only Processing & Smart `NEW` Subfolders:**
+  - Standard conversion runs on optical disc systems strictly process incoming `.zip`, `.7z`, and `.rar` archives—never touching existing `.chd`, `.rvz`, `.m3u`, or loose library files—and ignore helper scripts (`.py`, `.ps1`, `.bat`, etc.).
+  - Both **Auto-Detect from Base Folder** and individual **Browse** buttons offer to create `NEW` subfolders for cartridge and home computer systems (skipping folders that already contain `NEW`).
 - **Deferred Source Cleanup:** Holds original source archives and raw disc images until **all selected destinations** have finished converting, verifying, and transferring—protecting multi-target workflows from premature deletion.
 - **Smart Parallel Scheduling:** Choose `1`, `2`, or `3` concurrent conversion workers. Automatically caps optical disc conversions (`max 1` disc system on `2` workers; `max 2` on `3` workers) while pairing them with non-blocking cartridge slots.
 - **Full System & Format Support:**
   - **Cartridges & Home Computers:** High-compression `.zip` (`7z`), raw extraction, and automatic multi-disk `.m3u` playlist generation (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.mx1`, `.mx2`, etc.).
   - **Optical CD/DVD Systems:** Verified `.chd` compression (`chdman createcd` / `createdvd` + `verify`) and multi-disc `.m3u` grouping (`.hidden/` or `<Title>.m3u/` subfolder styles).
   - **GameCube & Wii:** Verified Zstd `.rvz` compression (`DolphinTool`).
-  - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com "Ashnar2602 XGDTool GitHub repository").
+  - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com).
   - **Wii U:** Single-file `.wua` packaging (`zarchive`).
   - **Atari Jaguar CD `[EXPERIMENTAL]`:** Automated `BigPEmu.exe * -devmode` `.bigpimg` batch conversion with customizable UI navigation keystrokes.
 - **Pre-Transfer Review & Safe Medium Pacing:**
-  - Unified pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks after verified transfer.
+  - Front-most pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks after verified transfer.
   - Adaptive transfer pacing for **External HDD**, **SD Card**, **External SSD**, and **Network (SMB / SSH / SCP)** targets to prevent USB bridge lockouts or Linux I/O buffer saturation.
-- **Built-In BIOS Audit & Config Backups:**
+- **BIOS Audit, Full Library Sync & Config Backups:**
+  - Integrated **BIOS & Library Sync** tab to verify active system BIOS files and compare all local base ROM folders against a destination to copy missing games and newer translation/hack versions without disturbing existing local files.
   - Human-editable `rom_sync_config.txt` generated automatically on first launch, with automatic backups on initial setup, ROM path updates, and every 5th run.
-  - Integrated **BIOS Audit** tab to verify active system BIOS files.
   - **About → Export Source Code** button to extract a clean `.py` copy for personal customization.
 
 ---
@@ -70,8 +74,9 @@ python3 RomSyncStudio.py
 ---
 
 ## Helpful Tips
-- **Disc vs. Cartridge Source Folders:** Point cartridge systems to a `NEW/` subfolder (e.g., `D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root ROM folder (e.g., `D:\ROMS\saturn`) to avoid slow multi-gigabyte file moves after conversion.
+- **Disc vs. Cartridge Source Folders:** Point cartridge and home computer systems to a `NEW/` subfolder (e.g., `D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root ROM folder (e.g., `D:\ROMS\saturn`). Standard sync processes only incoming archives (`.zip`/`.7z`/`.rar`) in CD/DVD folders; use the **BIOS & Library Sync** tab whenever you want to compare and sync your full base libraries.
 - **PlayStation 1 EBOOTs:** Always place PS1 `.pbp` files in your **`psx`** folder—not `psp`—when emulating.
+
 ---
 
 ## Credits & Third-Party Tools
