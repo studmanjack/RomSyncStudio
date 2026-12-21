@@ -25,6 +25,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 - **Pre-Transfer Review & Safe Medium Pacing:**
   - Unified pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks after verified transfer.
   - Adaptive transfer pacing for **External HDD**, **SD Card**, **External SSD**, and **Network (SMB / SSH / SCP)** targets to prevent USB bridge lockouts or Linux I/O buffer saturation.
+- **Automatic GitHub Updates:** Checks `studmanjack/RomSyncStudio` in the background on startup (toggleable under **About**) or on demand via **Check for Updates Now**, downloading the platform-matched binary (or `RomSyncStudio.py`), backing up the previous build to `.bak`, and restarting automatically.
 - **Built-In BIOS Audit & Config Backups:**
   - Human-editable `rom_sync_config.txt` generated automatically on first launch, with automatic backups on initial setup, ROM path updates, and every 5th run, plus real-time verbose logs written to logs/RomSyncStudio_run_YYYYMMDD_HHMMSS.log.
   - Integrated **BIOS Audit** tab to verify active system BIOS files.
@@ -66,5 +67,6 @@ python3 RomSyncStudio.py
 ## Helpful Tips
 - **Disc vs. Cartridge Source Folders:** Point cartridge systems to a `NEW/` subfolder (e.g., `D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root ROM folder (e.g., `D:\ROMS\saturn`) to avoid slow multi-gigabyte file moves after conversion.
 - **PlayStation 1 EBOOTs:** Always place PS1 `.pbp` files in your **`psx`** folder—not `psp`—when emulating.
+
 
 
