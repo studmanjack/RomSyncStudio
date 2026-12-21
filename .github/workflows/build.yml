@@ -76,6 +76,8 @@ jobs:
           name: RomSyncStudio (Latest Build)
           prerelease: false
           make_latest: true
+          overwrite_files: true
           files: |
             dist/${{ matrix.name }}${{ matrix.ext }}
             dist/${{ matrix.name }}${{ matrix.ext }}.sha256
+
