@@ -55,6 +55,11 @@ jobs:
       - name: Install PyInstaller
         run: pip install pyinstaller
 
+      - name: Embed exact commit SHA into RomSyncStudio.py
+        shell: bash
+        run: |
+          python -c "p='RomSyncStudio.py'; s=open(p,'r',encoding='utf-8').read(); open(p,'w',encoding='utf-8').write(s.replace('BUILD_COMMIT = \"\"', 'BUILD_COMMIT = \"${{ github.sha }}\"', 1))"
+
       - name: Compile standalone binary
         run: pyinstaller --onefile --windowed --name ${{ matrix.name }} --add-data "tools/GameID2cht.bin${{ matrix.sep }}tools" RomSyncStudio.py
 
@@ -82,3 +87,4 @@ jobs:
           prerelease: false
           make_latest: true
           files: artifacts/*
+

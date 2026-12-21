@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 import base64
 import configparser
 import hashlib
@@ -1171,7 +1171,7 @@ def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigM
                     labels.append(f"{sid} [{st} {sub_pcts[k]:.1f}%]")
                 else:
                     labels.append(f"{sid} [{st}]")
-            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  • {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
+            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  â€¢ {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
         status_cb(overall, txt)
 
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
@@ -1228,6 +1228,9 @@ def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigM
 
     return results, all_consumed, all_errors
 
+GITHUB_REPO = "studmanjack/RomSyncStudio"
+BUILD_COMMIT = ""
+
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
@@ -1242,6 +1245,7 @@ class RomSyncStudioApp(tk.Tk):
         self._log_lock = threading.Lock()
         self._build_ui()
         self.after(300, self._check_missing_tools_startup)
+        self.after(1500, self._check_updates_startup)
 
     def _check_missing_tools_startup(self):
         core = ["7z", "chdman", "DolphinTool", "maxcso", "XGDTool", "zarchive"]
@@ -1369,7 +1373,7 @@ class RomSyncStudioApp(tk.Tk):
 
         prog_box = ttk.Frame(self.tab_run)
         prog_box.pack(fill="x", padx=8, pady=(0, 4))
-        self.status_var = tk.StringVar(value="Idle — ready to process.")
+        self.status_var = tk.StringVar(value="Idle â€” ready to process.")
         self.status_lbl = ttk.Label(prog_box, textvariable=self.status_var, font=("Segoe UI", 9, "bold"), justify="left", anchor="w")
         self.status_lbl.pack(fill="x", anchor="w", pady=(0, 3))
         bar_row = ttk.Frame(prog_box)
@@ -1391,10 +1395,10 @@ class RomSyncStudioApp(tk.Tk):
         body = ttk.Frame(outer, padding=(12, 2, 4, 4))
         if expanded:
             body.pack(fill="x", expand=True)
-        btn_txt = tk.StringVar(value=f"{'▼' if expanded else '▶'} {title}")
+        btn_txt = tk.StringVar(value=f"{'â–¼' if expanded else 'â–¶'} {title}")
         def toggle():
             state["open"] = not state["open"]
-            btn_txt.set(f"{'▼' if state['open'] else '▶'} {title}")
+            btn_txt.set(f"{'â–¼' if state['open'] else 'â–¶'} {title}")
             if state["open"]:
                 body.pack(fill="x", expand=True)
             else:
@@ -1611,21 +1615,34 @@ class RomSyncStudioApp(tk.Tk):
     def _build_about_tab(self):
         box = ttk.Frame(self.tab_about, padding=16)
         box.pack(fill="both", expand=True)
+        ver_tag = f" (Build: {BUILD_COMMIT[:7]})" if BUILD_COMMIT else " (Source Mode)"
         info = (
-            "RomSyncStudio — Portable Cross-Platform ROM Converter & Multi-Target Sync\n"
+            f"RomSyncStudio{ver_tag} - Portable Cross-Platform ROM Converter & Multi-Target Sync\n"
             "Supports Windows, Linux, and macOS (x86_64 & ARM64).\n"
-            "Targets: Batocera, Raspberry Pi (Batocera/RetroPie/Recalbox), and Bazzite (EmuDeck/RetroDECK).\n\n"
+            "Targets: Batocera, Raspberry Pi, Bazzite, and EZ-Flash Omega / Definitive Edition.\n\n"
             "Third-Party Converter Credits:\n"
-            "  • 7-Zip (7z) — Igor Pavlov (GNU LGPL-2.1+)\n"
-            "  • chdman — MAMEdev Team (GPL-2.0 / BSD-3-Clause)\n"
-            "  • DolphinTool — Dolphin Emulator Project (GPL-2.0+)\n"
-            "  • maxcso — Unknown W. Brackets (ISC License)\n"
-            "  • zarchive — Exzap (MIT License)\n"
-            "  • XGDTool — Ashnar2602\n"
-            "  • extract-xiso — XboxDev\n"
-            "  • BigPEmu — Rich Whitehouse (Freeware)"
+            "  * 7-Zip (7z) - Igor Pavlov (GNU LGPL-2.1+)\n"
+            "  * chdman - MAMEdev Team (GPL-2.0 / BSD-3-Clause)\n"
+            "  * DolphinTool - Dolphin Emulator Project (GPL-2.0+)\n"
+            "  * maxcso - Unknown W. Brackets (ISC License)\n"
+            "  * zarchive - Exzap (MIT License)\n"
+            "  * XGDTool - Ashnar2602 | extract-xiso - XboxDev | BigPEmu - Rich Whitehouse"
         )
         ttk.Label(box, text=info, justify="left").pack(anchor="w", pady=(0, 12))
+
+        upd_frame = ttk.LabelFrame(box, text="Application Updates (GitHub Releases)", padding=10)
+        upd_frame.pack(fill="x", pady=(0, 12))
+        auto_val = self.cfg_mgr.cfg["General"].get("AutoCheckUpdates", "True").strip().lower() in ("1", "true", "yes", "on")
+        self.auto_update_v = tk.BooleanVar(value=auto_val)
+        ttk.Checkbutton(upd_frame, text="Automatically check for updates on startup", variable=self.auto_update_v, command=self._toggle_auto_update).pack(anchor="w", pady=(0, 8))
+
+        btn_row = ttk.Frame(upd_frame)
+        btn_row.pack(fill="x")
+        cur_v = BUILD_COMMIT[:7] if BUILD_COMMIT else (self.cfg_mgr.cfg["General"].get("InstalledCommit", "")[:7] or "local source")
+        self.update_status_v = tk.StringVar(value=f"Current version: {cur_v}")
+        ttk.Button(btn_row, text="Check for Updates Now", command=lambda: self._check_updates_async(manual=True)).pack(side="left", padx=(0, 10))
+        ttk.Label(btn_row, textvariable=self.update_status_v).pack(side="left")
+
         ttk.Button(box, text="Export Source Code (.py)", command=self._export_source).pack(anchor="w")
 
     def _export_source(self):
@@ -1638,6 +1655,129 @@ class RomSyncStudioApp(tk.Tk):
             messagebox.showinfo("Export Complete", f"Source code exported to:\n{dest}")
         else:
             messagebox.showwarning("Packaged Binary", "Run from the .py script directly to copy source, or keep RomSyncStudio.py alongside the executable.")
+
+    def _toggle_auto_update(self):
+        self.cfg_mgr.cfg["General"]["AutoCheckUpdates"] = "True" if self.auto_update_v.get() else "False"
+        self.cfg_mgr.save()
+
+    def _get_platform_asset_name(self) -> str:
+        sys_name = platform.system().lower()
+        arch = platform.machine().lower()
+        is_arm = ("arm" in arch) or ("aarch64" in arch)
+        if sys_name.startswith("win"):
+            return "RomSyncStudio-Windows-x64.exe"
+        elif sys_name == "darwin":
+            return "RomSyncStudio-macOS-ARM64" if is_arm else "RomSyncStudio-macOS-Intel"
+        return "RomSyncStudio-Linux-ARM64" if is_arm else "RomSyncStudio-Linux-x64"
+
+    def _check_updates_startup(self):
+        if self.cfg_mgr.cfg["General"].get("AutoCheckUpdates", "True").strip().lower() in ("1", "true", "yes", "on"):
+            self._check_updates_async(manual=False)
+
+    def _check_updates_async(self, manual: bool = False):
+        if manual:
+            self.update_status_v.set("Checking GitHub for updates...")
+        threading.Thread(target=self._check_updates_worker, args=(manual,), daemon=True).start()
+
+    def _check_updates_worker(self, manual: bool = False):
+        import urllib.request, json
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{GITHUB_REPO}/commits/main", headers={"User-Agent": "RomSyncStudio-Updater"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                cdata = json.loads(resp.read().decode("utf-8", errors="replace"))
+            remote_sha = str(cdata.get("sha", "")).strip()
+            remote_msg = str(cdata.get("commit", {}).get("message", "")).splitlines()[0] if cdata.get("commit") else ""
+            if not remote_sha:
+                raise RuntimeError("Empty commit SHA returned from GitHub.")
+
+            local_sha = (BUILD_COMMIT or self.cfg_mgr.cfg["General"].get("InstalledCommit", "")).strip()
+            if not local_sha and not getattr(sys, "frozen", False):
+                self.cfg_mgr.cfg["General"]["InstalledCommit"] = remote_sha
+                self.cfg_mgr.save()
+                if manual:
+                    self.after(0, lambda: self.update_status_v.set(f"Up to date ({remote_sha[:7]})"))
+                    self.after(0, lambda: messagebox.showinfo("Up to Date", f"RomSyncStudio is up to date ({remote_sha[:7]})."))
+                return
+
+            if local_sha and remote_sha.startswith(local_sha[:12]):
+                if manual:
+                    self.after(0, lambda: self.update_status_v.set(f"Up to date ({remote_sha[:7]})"))
+                    self.after(0, lambda: messagebox.showinfo("Up to Date", f"RomSyncStudio is already on the latest version ({remote_sha[:7]})."))
+                return
+
+            is_frozen = bool(getattr(sys, "frozen", False))
+            asset_name = self._get_platform_asset_name()
+            download_url = ""
+            if is_frozen:
+                rreq = urllib.request.Request(f"https://api.github.com/repos/{GITHUB_REPO}/releases/tags/latest", headers={"User-Agent": "RomSyncStudio-Updater"})
+                with urllib.request.urlopen(rreq, timeout=8) as rresp:
+                    rdata = json.loads(rresp.read().decode("utf-8", errors="replace"))
+                for asset in rdata.get("assets", []):
+                    if asset.get("name") == asset_name:
+                        download_url = asset.get("browser_download_url", "")
+                        break
+                if not download_url:
+                    if manual:
+                        self.after(0, lambda: self.update_status_v.set("New build compiling on GitHub Actions..."))
+                        self.after(0, lambda: messagebox.showinfo("Build In Progress", f"Commit {remote_sha[:7]} is live, and {asset_name} is still building. Try again in 2 minutes."))
+                    return
+            else:
+                download_url = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/RomSyncStudio.py"
+
+            self.after(0, lambda: self.update_status_v.set(f"Update available: {remote_sha[:7]}"))
+            self.after(0, lambda: self._prompt_install_update(remote_sha, remote_msg, download_url, is_frozen))
+        except Exception as e:
+            self.log(f"[UPDATER] Check failed: {e}")
+            if manual:
+                self.after(0, lambda: self.update_status_v.set("Update check failed."))
+                self.after(0, lambda: messagebox.showerror("Update Check Failed", f"Could not check GitHub for updates:\n{e}"))
+
+    def _prompt_install_update(self, remote_sha: str, remote_msg: str, download_url: str, is_frozen: bool):
+        cur_label = (BUILD_COMMIT or self.cfg_mgr.cfg["General"].get("InstalledCommit", "unknown"))[:7]
+        if not messagebox.askyesno("Update Available", f"A new version of RomSyncStudio is available!\n\nCurrent: {cur_label}\nLatest:  {remote_sha[:7]} - {remote_msg}\n\nDownload and install automatically now? (RomSyncStudio will restart)"):
+            return
+        self.update_status_v.set(f"Downloading update {remote_sha[:7]}...")
+        self.status_var.set(f"Downloading RomSyncStudio update ({remote_sha[:7]})...")
+        threading.Thread(target=self._download_and_apply_update, args=(remote_sha, download_url, is_frozen), daemon=True).start()
+
+    def _download_and_apply_update(self, remote_sha: str, download_url: str, is_frozen: bool):
+        import urllib.request
+        try:
+            req = urllib.request.Request(download_url, headers={"User-Agent": "RomSyncStudio-Updater"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                payload = resp.read()
+            if len(payload) < (1_000_000 if is_frozen else 20_000):
+                raise RuntimeError(f"Downloaded payload too small ({len(payload)} bytes).")
+
+            self.cfg_mgr.cfg["General"]["InstalledCommit"] = remote_sha
+            self.cfg_mgr.save()
+
+            if is_frozen:
+                target_exe = pathlib.Path(sys.executable).resolve()
+                new_exe = target_exe.with_name(target_exe.name + ".new")
+                bak_exe = target_exe.with_name(target_exe.stem + ".bak" + target_exe.suffix)
+                new_exe.write_bytes(payload)
+                if os.name == "nt":
+                    pid = os.getpid()
+                    ps_cmd = f"while (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 300 }}; if (Test-Path '{bak_exe}') {{ Remove-Item -Force '{bak_exe}' -ErrorAction SilentlyContinue }}; Move-Item -Force '{target_exe}' '{bak_exe}'; Move-Item -Force '{new_exe}' '{target_exe}'; Start-Process -FilePath '{target_exe}'"
+                    subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd], creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    self.after(0, self.destroy)
+                else:
+                    os.chmod(new_exe, 0o755)
+                    if bak_exe.exists():
+                        bak_exe.unlink()
+                    shutil.copy2(target_exe, bak_exe)
+                    os.replace(new_exe, target_exe)
+                    os.execv(str(target_exe), [str(target_exe)] + sys.argv[1:])
+            else:
+                target_py = pathlib.Path(__file__).resolve()
+                shutil.copy2(target_py, target_py.with_name(target_py.stem + ".bak.py"))
+                target_py.write_bytes(payload)
+                os.execv(sys.executable, [sys.executable, str(target_py)] + sys.argv[1:])
+        except Exception as e:
+            self.log(f"[UPDATER] Install failed: {e}")
+            self.after(0, lambda: self.update_status_v.set("Update failed."))
+            self.after(0, lambda: messagebox.showerror("Update Failed", f"Could not apply update:\n{e}"))
 
     def _browse_source_folder(self, sys_id: str, var: tk.StringVar):
         chosen = filedialog.askdirectory(title=f"Select Source Folder for {sys_id}")
@@ -1652,8 +1792,8 @@ class RomSyncStudioApp(tk.Tk):
             elif messagebox.askyesno(
                 "Create NEW Subfolder?",
                 f"Create and use a 'NEW' subfolder inside:\n{chosen}\n\n"
-                f"• Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
-                f"• No = Uses '{chosen}' directly",
+                f"â€¢ Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
+                f"â€¢ No = Uses '{chosen}' directly",
             ):
                 new_dir = p_obj / "NEW"
                 new_dir.mkdir(parents=True, exist_ok=True)
@@ -1741,8 +1881,8 @@ class RomSyncStudioApp(tk.Tk):
         create_new = messagebox.askyesno(
             "Create NEW Subfolders?",
             "Create 'NEW' subfolders inside cartridge and home computer system folders that do not already have one?\n\n"
-            "• Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
-            "• No = Uses existing folders only",
+            "â€¢ Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
+            "â€¢ No = Uses existing folders only",
         )
         base_p = pathlib.Path(base)
         matched = 0
@@ -2156,7 +2296,7 @@ class RomSyncStudioApp(tk.Tk):
                     r_ans = {"mode": "delete"}
                     def ask_readmes():
                         total_r = sum(len(v) for v in collected_readmes.values())
-                        preview = "\n".join(f"  • [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
+                        preview = "\n".join(f"  â€¢ [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
                         dlg = tk.Toplevel(self)
                         dlg.title(f"Readmes & Documentation Found ({total_r} file(s))")
                         dlg.geometry("560x340")
@@ -2224,7 +2364,7 @@ class RomSyncStudioApp(tk.Tk):
                 self.log(f"  [FAILED] {err}")
             self.log(f"Master log saved to: {log_path}")
             self.log("=" * 75)
-            self._set_progress(100, f"Complete — {len(all_errors)} error(s).")
+            self._set_progress(100, f"Complete â€” {len(all_errors)} error(s).")
             with self._log_lock:
                 if self._active_log_fh:
                     self._active_log_fh.close()
@@ -2237,6 +2377,8 @@ class RomSyncStudioApp(tk.Tk):
 if __name__ == "__main__":
     app = RomSyncStudioApp()
     app.mainloop()
+
+
 
 
 
