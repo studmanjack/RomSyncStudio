@@ -1,0 +1,8 @@
+﻿__pycache__/
+*.pyc
+rom_sync_config.txt
+config_backups/
+logs/
+*.bak.py
+*.bak.exe
+
