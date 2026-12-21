@@ -1,9 +1,12 @@
-name: Build Cross-Platform Binaries
+﻿name: Build Cross-Platform Binaries
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -35,8 +38,10 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout repository (SHA-256 compatible)
+        shell: bash
+        run: |
+          git clone --depth 1 --branch main "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -58,3 +63,22 @@ jobs:
         with:
           name: ${{ matrix.name }}
           path: dist/${{ matrix.name }}*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish binaries to latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Build (Auto-Updated)
+          prerelease: false
+          make_latest: true
+          files: artifacts/*
