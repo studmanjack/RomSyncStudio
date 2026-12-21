@@ -1,6 +1,6 @@
 ﻿# RomSyncStudio
 
-**RomSyncStudio** is a portable, cross-platform GUI utility for batch-converting, verifying, deduplicating, and syncing retro video game ROMs, home computer disks, and optical disc images to **Batocera**, **Raspberry Pi** (Batocera / RetroPie / Recalbox), and **Bazzite** (EmuDeck / RetroDECK).
+**RomSyncStudio** is a portable, cross-platform GUI utility for batch-converting, verifying, deduplicating, and syncing retro video game ROMs, home computer disks, and optical disc images to **Batocera**, **Raspberry Pi** (Batocera / RetroPie / Recalbox), **Bazzite** (EmuDeck / RetroDECK), and **EZ-Flash Omega / Definitive Edition**.
 
 It runs completely cold on **Python 3.10+** using only the Python standard library (`tkinter`), or as a standalone single-file executable on **Windows, Linux, and macOS (`x86_64` & `ARM64`)**.
 
@@ -12,7 +12,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 - **CD/DVD Archive-Only Processing & `NEW` Subfolders:** Standard conversion processes only incoming `.zip`/`.7z`/`.rar` archives in root CD/DVD folders (never touching existing `.chd`/`.rvz`/`.m3u` libraries) and offers to create `NEW` subfolders for cartridge and home computer systems.
 - **BIOS & Full Library Sync Tab:** Compares all local base ROM folders against a target destination to transfer missing games and newer translation/hack versions without disturbing existing libraries.
 
-- **Multi-Target Simultaneous Sync:** Convert and deploy a single source library to **Batocera**, **Raspberry Pi**, and **Bazzite** in one pass, with per-system output format radio buttons tailored independently for each target device.
+- **Multi-Target Simultaneous Sync:** Convert and deploy a single source library to **Batocera**, **Raspberry Pi**, **Bazzite**, and **EZ-Flash Omega** in one pass, with per-system output format radio buttons tailored independently for each target device.
 - **Deferred Source Cleanup:** Holds original source archives and raw disc images until **all selected destinations** have finished converting, verifying, and transferring—protecting multi-target workflows from premature deletion.
 - **Smart Parallel Scheduling:** Choose `1`, `2`, or `3` concurrent conversion workers. Automatically caps optical disc conversions (`max 1` disc system on `2` workers; `max 2` on `3` workers) while pairing them with non-blocking cartridge slots.
 - **Full System & Format Support:**
@@ -26,7 +26,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
   - Unified pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks after verified transfer.
   - Adaptive transfer pacing for **External HDD**, **SD Card**, **External SSD**, and **Network (SMB / SSH / SCP)** targets to prevent USB bridge lockouts or Linux I/O buffer saturation.
 - **Built-In BIOS Audit & Config Backups:**
-  - Human-editable `rom_sync_config.txt` generated automatically on first launch, with automatic backups on initial setup, ROM path updates, and every 5th run.
+  - Human-editable `rom_sync_config.txt` generated automatically on first launch, with automatic backups on initial setup, ROM path updates, and every 5th run, plus real-time verbose logs written to logs/RomSyncStudio_run_YYYYMMDD_HHMMSS.log.
   - Integrated **BIOS Audit** tab to verify active system BIOS files.
   - **About → Export Source Code** button to extract a clean `.py` copy for personal customization.
 
@@ -66,4 +66,5 @@ python3 RomSyncStudio.py
 ## Helpful Tips
 - **Disc vs. Cartridge Source Folders:** Point cartridge systems to a `NEW/` subfolder (e.g., `D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root ROM folder (e.g., `D:\ROMS\saturn`) to avoid slow multi-gigabyte file moves after conversion.
 - **PlayStation 1 EBOOTs:** Always place PS1 `.pbp` files in your **`psx`** folder—not `psp`—when emulating.
+
 

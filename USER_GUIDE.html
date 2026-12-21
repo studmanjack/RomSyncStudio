@@ -29,14 +29,14 @@ h1, h2 { color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; 
 ---
 
 <h2 id="sec1">1. Overview &amp; Supported Platforms</h2>
-<strong>RomSyncStudio</strong> is a portable batch ROM converter, deduplicator, and multi-target sync tool built for <strong>Windows, Linux, and macOS</strong> (`x86_64` and `ARM64`). It converts incoming archives and disc images into emulator-ready formats and transfers them safely to <strong>Batocera</strong>, <strong>Raspberry Pi</strong> (Batocera / RetroPie / Recalbox), and <strong>Bazzite</strong> (EmuDeck / RetroDECK).
+<strong>RomSyncStudio</strong> is a portable batch ROM converter, deduplicator, and multi-target sync tool built for <strong>Windows, Linux, and macOS</strong> (`x86_64` and `ARM64`). It converts incoming archives and disc images into emulator-ready formats and transfers them safely to <strong>Batocera</strong>, <strong>Raspberry Pi</strong> (Batocera / RetroPie / Recalbox), <strong>Bazzite</strong> (EmuDeck / RetroDECK), and <strong>EZ-Flash Omega / Definitive Edition</strong>.
 
 <h2 id="sec2">2. Folder Structure &amp; First-Run Files</h2>
 Keep `RomSyncStudio` in its own dedicated folder. On first launch, it automatically generates:
 * <strong>`tools/`</strong>: Folder for external CLI converter binaries (`chdman`, `7z`, `DolphinTool`, etc.).
 * <strong>`rom_sync_config.txt`</strong>: Human-readable INI/TXT configuration file (auto-created on first run).
 * <strong>`config_backups/`</strong>: Timestamped config backups created on initial setup, ROM path updates, and every 5th run.
-* <strong>`RomSyncStudio_run_*.txt`</strong>: Detailed execution log written beside the program after each run.
+* <strong>`logs/RomSyncStudio_run_YYYYMMDD_HHMMSS.log`</strong>: Detailed execution log written beside the program after each run.
 
 <h2 id="sec3">3. External Converter Tools Setup</h2>
 Windows users can download <strong>`RomSyncStudio-Windows-x64-Tools.zip`</strong> from the GitHub Releases page and extract its `tools/` folder directly next to `RomSyncStudio-Windows-x64.exe` (or place native binaries inside `tools/` / your system `PATH`), then open <strong>3. Converters</strong> and click <strong>Rescan Tools</strong>:
@@ -86,3 +86,4 @@ Use the <strong>Full Library Sync</strong> panel on the <strong>BIOS &amp; Libra
 
 </div>
 </body></html>
+
