@@ -1,89 +1,102 @@
-﻿<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>RomSyncStudio User Guide</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RomSyncStudio User Guide</title>
 <style>
-body { font-family: Segoe UI, Arial, sans-serif; line-height: 1.6; max-width: 920px; margin: 24px auto; padding: 0 20px; color: #222; background: #f8fafc; }
-nav { position: sticky; top: 0; background: #1e293b; padding: 10px 14px; border-radius: 6px; margin-bottom: 20px; }
-nav a { color: #93c5fd; text-decoration: none; margin-right: 12px; font-size: 13px; font-weight: 600; }
-nav a:hover { text-decoration: underline; color: #fff; }
-h1, h2 { color: #0f172a; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-.content { background: #fff; padding: 22px; border: 1px solid #e2e8f0; border-radius: 8px; white-space: pre-wrap; }
-</style></head><body>
-<nav>
-<a href="#sec1">1. Overview</a> <a href="#sec2">2. Files</a> <a href="#sec3">3. Converters</a>
-<a href="#sec4">4. Setup</a> <a href="#sec5">5. Sync</a> <a href="#sec6">6. Notes</a>
-<a href="#sec7">7. BIOS & Library Sync</a> <a href="#sec8">8. Config</a> <a href="#sec9">9. Troubleshooting</a>
-</nav>
-<div class="content"><h1>RomSyncStudio — Complete User Guide &amp; Reference Manual</h1>
-
-## Table of Contents
-1. [Overview &amp; Supported Platforms](#1-overview--supported-platforms)
-2. [Folder Structure &amp; First-Run Files](#2-folder-structure--first-run-files)
-3. [External Converter Tools Setup](#3-external-converter-tools-setup)
-4. [Step-by-Step Configuration](#4-step-by-step-configuration)
-5. [Running Conversions &amp; Multi-Target Sync](#5-running-conversions--multi-target-sync)
-6. [System-Specific Notes &amp; Best Practices](#6-system-specific-notes--best-practices)
-7. [BIOS Audit &amp; Logs](#7-bios-audit--logs)
-8. [Manual Configuration (.txt) &amp; Backups](#8-manual-configuration-txt--backups)
-9. [Troubleshooting](#9-troubleshooting)
-
----
-
-<h2 id="sec1">1. Overview &amp; Supported Platforms</h2>
-<strong>RomSyncStudio</strong> is a portable batch ROM converter, deduplicator, and multi-target sync tool built for <strong>Windows, Linux, and macOS</strong> (`x86_64` and `ARM64`). It converts incoming archives and disc images into emulator-ready formats and transfers them safely to <strong>Batocera</strong>, <strong>Raspberry Pi</strong> (Batocera / RetroPie / Recalbox), <strong>Bazzite</strong> (EmuDeck / RetroDECK), and <strong>EZ-Flash Omega / Definitive Edition</strong>.
-
-<h2 id="sec2">2. Folder Structure &amp; First-Run Files</h2>
-Keep `RomSyncStudio` in its own dedicated folder. On first launch, it automatically generates:
-* <strong>`tools/`</strong>: Folder for external CLI converter binaries (`chdman`, `7z`, `DolphinTool`, etc.).
-* <strong>`rom_sync_config.txt`</strong>: Human-readable INI/TXT configuration file (auto-created on first run).
-* <strong>`config_backups/`</strong>: Timestamped config backups created on initial setup, ROM path updates, and every 5th run.
-* <strong>`logs/RomSyncStudio_run_YYYYMMDD_HHMMSS.log`</strong>: Detailed execution log written beside the program after each run.
-
-<h2 id="sec3">3. External Converter Tools Setup</h2>
-Windows users can download <strong>`RomSyncStudio-Windows-x64-Tools.zip`</strong> from the GitHub Releases page and extract its `tools/` folder directly next to `RomSyncStudio-Windows-x64.exe` (or place native binaries inside `tools/` / your system `PATH`), then open <strong>3. Converters</strong> and click <strong>Rescan Tools</strong>:
-* <strong>`7z` / `7zz`</strong>: Archive extraction &amp; `.zip` compression (keep `7z.dll` alongside `7z.exe` on Windows).
-* <strong>`chdman`</strong>: CD/DVD `.chd` creation &amp; verification (from MAME).
-* <strong>`DolphinTool`</strong>: GameCube &amp; Wii `.rvz` compression &amp; verification (from Dolphin).
-* <strong>`maxcso`</strong>: PSP `.cso` compression/decompression.
-* <strong>`zarchive`</strong>: Wii U `.wua` single-file packaging.
-* <strong>`XGDTool`</strong>: Original Xbox &amp; Xbox 360 `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + `--verify`.
-* <strong>`BigPEmu`</strong>: Atari Jaguar CD `.bigpimg` `[EXPERIMENTAL]` (place the full `BigPEmu` folder inside `tools/`).
-
-<h2 id="sec4">4. Step-by-Step Configuration</h2>
-* <strong>Tab 1 — Sources &amp; Systems:</strong> Click <strong>Auto-Detect from Base Folder</strong> (or <strong>Browse</strong> on individual cartridge/home computer systems) to automatically detect system folders and optionally create `NEW` subfolders where missing. For CD/DVD systems stored in root folders, standard runs strictly process incoming `.zip`, `.7z`, and `.rar` archives and leave existing `.chd`/`.rvz`/`.m3u` files untouched. Click <strong>Auto-Detect from Base Folder</strong> (e.g., `D:\ROMS`) or browse per system. Point cartridge systems to a `NEW` subfolder (`D:\ROMS\snes\NEW`) and point CD/DVD systems directly to their root folder (`D:\ROMS\saturn`) to avoid slow multi-GB moves. Toggle unused systems off inside the collapsible category drawers.
-* <strong>Tab 2 — Destinations &amp; Formats:</strong> Configure <strong>Batocera</strong>, <strong>Raspberry Pi</strong>, and <strong>Bazzite</strong> independently. Choose a preset (`Batocera`, `RetroPie`, `Recalbox`, `EmuDeck`, `RetroDECK`), pick <strong>Local/SMB</strong> or <strong>SSH/SCP</strong>, leave <strong>Medium</strong> on `Auto` for safe I/O pacing, and select each system's target file format using the radio buttons.
-* <strong>Tab 3 — Converters:</strong> Verify tool paths, customize <strong>BigPEmu Menu Keys</strong> if needed, and click <strong>Save Converter Paths</strong>.
-
-<h2 id="sec5">5. Running Conversions &amp; Multi-Target Sync</h2>
-* <strong>Parallel Workers:</strong> Select `1`, `2`, or `3` conversions at a time (`2` caps disc systems at max 1; `3` caps disc systems at max 2, paired with non-blocking cartridge slots).
-* <strong>Pre-Transfer Review Dialog:</strong> Resolves duplicates (<strong>Discard / Skip</strong> or <strong>Overwrite</strong>) and offers to delete older superseded versions of versioned ROMs/hacks after verified transfer.
-* <strong>Deferred Cleanup:</strong> Source files are moved to the OS Recycle Bin / Trash only after <strong>all selected destinations</strong> succeed.
-
-<h2 id="sec6">6. System-Specific Notes &amp; Best Practices</h2>
-* <strong>PlayStation 1 EBOOTs (`.pbp`):</strong> Always place PS1 `.pbp` files in your <strong>`psx`</strong> folder—never `psp`—when emulating.
-* <strong>Multi-Disc Games &amp; Home Computers:</strong> Multi-disc console sets and multi-disk computer sets (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.mx1`, `.mx2`) are automatically grouped into `.m3u` playlists using `.hidden/` (Batocera/RetroDECK) or `&lt;Title&gt;.m3u/` subfolders (RetroPie/EmuDeck).
-* <strong>Atari Jaguar CD (`jaguarcd`) `[EXPERIMENTAL]`:</strong> Disabled by default. Uses automated `BigPEmu.exe * -devmode` GUI keystrokes; avoid touching the mouse or keyboard while a Jaguar CD disc is converting.
-
-<h2 id="sec7">7. BIOS Audit &amp; Logs</h2>
-* <strong>BIOS Audit Tab:</strong> Select a destination, optionally load Batocera's `bios_status.json`, and click <strong>Run BIOS Audit</strong> to verify BIOS files for all active systems containing ROMs.
-* <strong>Logs &amp; Error Toasts:</strong> Every run writes `RomSyncStudio_run_YYYYMMDD_HHMMSS.txt` beside the program. Successful runs finish silently; a native OS toast notification appears <strong>only if</strong> an error occurred.
-
-
-
-### Full Library Sync (Local Base Folders -&gt; Destination)
-Use the <strong>Full Library Sync</strong> panel on the <strong>BIOS &amp; Library Sync</strong> tab to compare all enabled local base ROM folders (automatically stepping up from `.../NEW` to your root system library) against a target destination:
-- Transfers any missing ROMs, disc images, and `.m3u` playlists (including `.hidden` or `&lt;Title&gt;.m3u/` companion folders) without deleting local files.
-- Applies title normalization and version checks to queue newer versions of translations or hacks while skipping duplicate or older/equal versions.
-
-<h2 id="sec8">8. Manual Configuration (.txt) &amp; Backups</h2>
-* Edit `rom_sync_config.txt` in any text editor while `RomSyncStudio` is closed.
-* Automatic backups are saved to `config_backups/` on initial setup, whenever ROM source/destination paths are updated, and on every <strong>5th execution</strong>.
-* Click <strong>About -&gt; Export Source Code (.py)</strong> anytime to save a clean copy of the Python script.
-
-<h2 id="sec9">9. Troubleshooting</h2>
-* <strong>Windows-only tools greyed out on Linux/macOS:</strong> Install `wine` or `wine64`, click <strong>Rescan Tools</strong> in <strong>3. Converters</strong>, and re-enable `XGDTool` or `BigPEmu`.
-* <strong>SSH/SCP prompts for password:</strong> Set up key-based SSH authentication (`ssh-keygen` + `ssh-copy-id`) and enter your <strong>SSH Key</strong> path in <strong>2. Destinations &amp; Formats</strong>.
-* <strong>BigPEmu misses the Developer menu:</strong> Adjust the comma-separated key sequence in <strong>3. Converters</strong> (`BigPEmu Menu Keys`) to match your BigPEmu UI version.
-
-</div>
-</body></html>
-
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2328; background: #ffffff; }
+h1, h2, h3 { border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; margin-top: 1.5em; }
+code { background: #f6f8fa; padding: 0.15em 0.35em; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9em; }
+pre { background: #f6f8fa; padding: 1em; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+li { margin: 0.35em 0; }
+</style>
+</head>
+<body>
+<p>﻿# RomSyncStudio — Complete User Guide &amp; Reference Manual</p>
+<h2>Table of Contents</h2>
+<ol>
+<li>[Overview &amp; Supported Platforms](#1-overview--supported-platforms)</li>
+<li>[Folder Structure &amp; First-Run Files](#2-folder-structure--first-run-files)</li>
+<li>[External Converter Tools Setup](#3-external-converter-tools-setup)</li>
+<li>[Step-by-Step Configuration](#4-step-by-step-configuration)</li>
+<li>[Running Conversions &amp; Multi-Target Sync](#5-running-conversions--multi-target-sync)</li>
+<li>[System-Specific Notes &amp; Best Practices](#6-system-specific-notes--best-practices)</li>
+<li>[BIOS Audit &amp; Logs](#7-bios-audit--logs)</li>
+<li>[Manual Configuration (.txt) &amp; Backups](#8-manual-configuration-txt--backups)</li>
+<li>[Troubleshooting](#9-troubleshooting)</li>
+</ol>
+<p>---</p>
+<h2>1. Overview &amp; Supported Platforms</h2>
+<p><strong>RomSyncStudio</strong> is a portable batch ROM converter, deduplicator, and multi-target sync tool built for <strong>Windows, Linux, and macOS</strong> (<code>x86_64</code> and <code>ARM64</code>). It converts incoming archives and disc images into emulator-ready formats and transfers them safely to <strong>Batocera</strong>, <strong>Raspberry Pi</strong> (Batocera / RetroPie / Recalbox), <strong>Bazzite</strong> (EmuDeck / RetroDECK), and <strong>EZ-Flash Omega / Definitive Edition</strong>.</p>
+<h2>2. Folder Structure &amp; First-Run Files</h2>
+<p>Keep <code>RomSyncStudio</code> in its own dedicated folder. On first launch, it automatically generates:</p>
+<ul>
+<li><strong><code>tools/</code></strong>: Folder for external CLI converter binaries (<code>chdman</code>, <code>7z</code>, <code>DolphinTool</code>, etc.).</li>
+<li><strong><code>rom_sync_config.txt</code></strong>: Human-readable INI/TXT configuration file (auto-created on first run).</li>
+<li><strong><code>config_backups/</code></strong>: Timestamped config backups created on initial setup, ROM path updates, and every 5th run.</li>
+<li><strong><code>RomSyncStudio_run_*.txt</code></strong>: Detailed execution log written beside the program after each run.</li>
+</ul>
+<h2>3. External Converter Tools Setup</h2>
+<p>Windows users can download <strong><code>RomSyncStudio-Windows-x64-Tools.zip</code></strong> from the GitHub Releases page and extract its <code>tools/</code> folder directly next to <code>RomSyncStudio-Windows-x64.exe</code> (or place native binaries inside <code>tools/</code> / your system <code>PATH</code>), then open <strong>3. Converters</strong> and click <strong>Rescan Tools</strong>:</p>
+<ul>
+<li><strong><code>7z</code> / <code>7zz</code></strong>: Archive extraction &amp; <code>.zip</code> compression (keep <code>7z.dll</code> alongside <code>7z.exe</code> on Windows).</li>
+<li><strong><code>chdman</code></strong>: CD/DVD <code>.chd</code> creation &amp; verification (from MAME).</li>
+<li><strong><code>DolphinTool</code></strong>: GameCube &amp; Wii <code>.rvz</code> compression &amp; verification (from Dolphin).</li>
+<li><strong><code>maxcso</code></strong>: PSP <code>.cso</code> compression/decompression.</li>
+<li><strong><code>zarchive</code></strong>: Wii U <code>.wua</code> single-file packaging.</li>
+<li><strong><code>XGDTool</code></strong>: Original Xbox &amp; Xbox 360 <code>.xiso</code>, <code>.cso</code>, <code>.cci</code>, <code>.god</code>, and <code>.zar</code> conversion + <code>--verify</code>.</li>
+<li><strong><code>BigPEmu</code></strong>: Atari Jaguar CD <code>.bigpimg</code> <code>[EXPERIMENTAL]</code> (place the full <code>BigPEmu</code> folder inside <code>tools/</code>).</li>
+</ul>
+<h2>4. Step-by-Step Configuration</h2>
+<ul>
+<li><strong>Tab 1 — Sources &amp; Systems:</strong> Click <strong>Auto-Detect from Base Folder</strong> (or <strong>Browse</strong> on individual cartridge/home computer systems) to automatically detect system folders and optionally create <code>NEW</code> subfolders where missing. For CD/DVD systems stored in root folders, standard runs strictly process incoming <code>.zip</code>, <code>.7z</code>, and <code>.rar</code> archives and leave existing <code>.chd</code>/<code>.rvz</code>/<code>.m3u</code> files untouched. Click <strong>Auto-Detect from Base Folder</strong> (e.g., <code>D:\ROMS</code>) or browse per system. Point cartridge systems to a <code>NEW</code> subfolder (<code>D:\ROMS\snes\NEW</code>) and point CD/DVD systems directly to their root folder (<code>D:\ROMS\saturn</code>) to avoid slow multi-GB moves. Toggle unused systems off inside the collapsible category drawers.</li>
+<li><strong>Tab 2 — Destinations &amp; Formats:</strong> Configure <strong>Batocera</strong>, <strong>Raspberry Pi</strong>, <strong>Bazzite</strong>, and <strong>EZ-Flash Omega</strong> independently. The <strong>EZ-Flash Omega</strong> preset maps /GB, /GBC, /GBA, /NES, /SMS, /GG, /PCE, /SG, /MSX, /WS, /WSC, and /CHEAT/eng using uncompressed ROMs and SD Card pacing. Choose a preset (<code>Batocera</code>, <code>RetroPie</code>, <code>Recalbox</code>, <code>EmuDeck</code>, <code>RetroDECK</code>), pick <strong>Local/SMB</strong> or <strong>SSH/SCP</strong>, leave <strong>Medium</strong> on <code>Auto</code> for safe I/O pacing, and select each system&#x27;s target file format using the radio buttons.</li>
+<li><strong>Tab 3 — Converters:</strong> Verify tool paths, customize <strong>BigPEmu Menu Keys</strong> if needed, and click <strong>Save Converter Paths</strong>.</li>
+</ul>
+<h2>5. Running Conversions &amp; Multi-Target Sync</h2>
+<ul>
+<li><strong>Parallel Workers:</strong> Select <code>1</code>, <code>2</code>, or <code>3</code> conversions at a time (<code>2</code> caps disc systems at max 1; <code>3</code> caps disc systems at max 2, paired with non-blocking cartridge slots).</li>
+<li><strong>Pre-Transfer Review Dialog:</strong> Resolves duplicates (<strong>Discard / Skip</strong> or <strong>Overwrite</strong>) and offers to delete older superseded versions of versioned ROMs/hacks after verified transfer.</li>
+<li><strong>Deferred Cleanup:</strong> Source files are moved to the OS Recycle Bin / Trash only after <strong>all selected destinations</strong> succeed.</li>
+</ul>
+<h2>6. System-Specific Notes &amp; Best Practices</h2>
+<ul>
+<li><strong>PlayStation 1 EBOOTs (<code>.pbp</code>):</strong> Always place PS1 <code>.pbp</code> files in your <strong><code>psx</code></strong> folder—never <code>psp</code>—when emulating.</li>
+<li><strong>Multi-Disc Games &amp; Home Computers:</strong> Multi-disc console sets and multi-disk computer sets (<code>.dsk</code>, <code>.adf</code>, <code>.ipf</code>, <code>.st</code>, <code>.dim</code>, <code>.d64</code>, <code>.t64</code>, <code>.mx1</code>, <code>.mx2</code>) are automatically grouped into <code>.m3u</code> playlists using <code>.hidden/</code> (Batocera/RetroDECK) or <code>&lt;Title&gt;.m3u/</code> subfolders (RetroPie/EmuDeck).</li>
+<li><strong>Atari Jaguar CD (<code>jaguarcd</code>) <code>[EXPERIMENTAL]</code>:</strong> Disabled by default. Uses automated <code>BigPEmu.exe * -devmode</code> GUI keystrokes; avoid touching the mouse or keyboard while a Jaguar CD disc is converting.</li>
+</ul>
+<h2>7. BIOS Audit &amp; Logs</h2>
+<ul>
+<li><strong>BIOS Audit Tab:</strong> Select a destination, optionally load Batocera&#x27;s <code>bios_status.json</code>, and click <strong>Run BIOS Audit</strong> to verify BIOS files for all active systems containing ROMs.</li>
+<li><strong>Logs &amp; Error Toasts:</strong> Every run writes <code>RomSyncStudio_run_YYYYMMDD_HHMMSS.txt</code> beside the program. Successful runs finish silently; a native OS toast notification appears <strong>only if</strong> an error occurred.</li>
+</ul>
+<h3>Full Library Sync (Local Base Folders -&gt; Destination)</h3>
+<p>Use the <strong>Full Library Sync</strong> panel on the <strong>BIOS &amp; Library Sync</strong> tab to compare all enabled local base ROM folders (automatically stepping up from <code>.../NEW</code> to your root system library) against a target destination:</p>
+<ul>
+<li>Transfers any missing ROMs, disc images, and <code>.m3u</code> playlists (including <code>.hidden</code> or <code>&lt;Title&gt;.m3u/</code> companion folders) without deleting local files.</li>
+<li>Applies title normalization and version checks to queue newer versions of translations or hacks while skipping duplicate or older/equal versions.</li>
+</ul>
+<h3>EZ-Flash Omega GBA Cheat Converter &amp; Renamer</h3>
+<p>Use the <strong>EZ-Flash Omega GBA Cheat Converter &amp; Renamer</strong> panel on the <strong>BIOS &amp; Library Sync</strong> tab to convert .cht, .xml, .zip, or .7z cheat files into EZ-Flash Omega format (&lt;GameCode&gt;.cht in /CHEAT/eng). It reads the 4-character GBA ROM header Game Code at offset  xAC..0xAF (or looks up titles via 	ools/GameID2cht.bin) so cheats match your cartridge ROMs automatically.</p>
+<h2>8. Manual Configuration (.txt) &amp; Backups</h2>
+<ul>
+<li>Edit <code>rom_sync_config.txt</code> in any text editor while <code>RomSyncStudio</code> is closed.</li>
+<li>Automatic backups are saved to <code>config_backups/</code> on initial setup, whenever ROM source/destination paths are updated, and on every <strong>5th execution</strong>.</li>
+<li>Click <strong>About -&gt; Export Source Code (.py)</strong> anytime to save a clean copy of the Python script.</li>
+</ul>
+<h2>9. Troubleshooting</h2>
+<ul>
+<li><strong>Windows-only tools greyed out on Linux/macOS:</strong> Install <code>wine</code> or <code>wine64</code>, click <strong>Rescan Tools</strong> in <strong>3. Converters</strong>, and re-enable <code>XGDTool</code> or <code>BigPEmu</code>.</li>
+<li><strong>SSH/SCP prompts for password:</strong> Set up key-based SSH authentication (<code>ssh-keygen</code> + <code>ssh-copy-id</code>) and enter your <strong>SSH Key</strong> path in <strong>2. Destinations &amp; Formats</strong>.</li>
+<li><strong>BigPEmu misses the Developer menu:</strong> Adjust the comma-separated key sequence in <strong>3. Converters</strong> (<code>BigPEmu Menu Keys</code>) to match your BigPEmu UI version.</li>
+</ul>
+<h2>Automatic Updates (About Tab)</h2>
+<p>RomSyncStudio includes built-in update checking and self-replacement powered by GitHub Releases (<code>studmanjack/RomSyncStudio</code>):</p>
+<ol>
+<li><strong>Startup Check:</strong> By default, RomSyncStudio checks GitHub silently 1.5 seconds after launch (<code>AutoCheckUpdates = True</code> in <code>rom_sync_config.txt</code>). You can toggle <strong>Automatically check for updates on startup</strong> at any time on the <strong>About</strong> tab.</li>
+<li><strong>Manual Check:</strong> Click <strong>About → Check for Updates Now</strong> to compare your embedded build commit against <code>main</code> immediately.</li>
+<li><strong>One-Click Install &amp; Restart:</strong> When an update is available, RomSyncStudio downloads the matching standalone binary for your OS/architecture (or <code>RomSyncStudio.py</code> if running from source), creates a <code>.bak</code> backup of your current file, swaps in the new build, and restarts automatically.</li>
+</ol>
+</body>
+</html>

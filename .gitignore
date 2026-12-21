@@ -5,4 +5,6 @@ config_backups/
 logs/
 *.bak.py
 *.bak.exe
+*.exe
+*.bak
 
