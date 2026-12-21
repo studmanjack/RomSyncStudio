@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-main
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
@@ -26,7 +30,7 @@ jobs:
             name: RomSyncStudio-Linux-ARM64
             ext: ""
             sep: ":"
-          - os: macos-14
+          - os: macos-latest
             name: RomSyncStudio-macOS-ARM64
             ext: ""
             sep: ":"
@@ -38,7 +42,7 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Checkout repository (SHA-256 compatible)
+      - name: Checkout repository
         shell: bash
         run: |
           git clone --depth 1 --branch main "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
@@ -63,12 +67,6 @@ jobs:
       - name: Compile standalone binary
         run: pyinstaller --onefile --windowed --name ${{ matrix.name }} --add-data "tools/GameID2cht.bin${{ matrix.sep }}tools" RomSyncStudio.py
 
-      - name: Generate SHA-256 checksum
-        shell: bash
-        run: |
-          cd dist
-          sha256sum ${{ matrix.name }}${{ matrix.ext }} > ${{ matrix.name }}${{ matrix.ext }}.sha256
-
       - name: Publish binary to latest release immediately
         uses: softprops/action-gh-release@v2
         with:
@@ -79,5 +77,3 @@ jobs:
           overwrite_files: true
           files: |
             dist/${{ matrix.name }}${{ matrix.ext }}
-            dist/${{ matrix.name }}${{ matrix.ext }}.sha256
-
