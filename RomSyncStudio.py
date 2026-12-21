@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 import base64
 import configparser
 import hashlib
@@ -25,6 +25,8 @@ APP_DIR = pathlib.Path(sys.executable).resolve().parent if getattr(sys, "frozen"
 CONFIG_FILE = APP_DIR / "rom_sync_config.txt"
 BACKUP_DIR = APP_DIR / "config_backups"
 TOOLS_DIR = APP_DIR / "tools"
+LOG_DIR = APP_DIR / "logs"
+LOG_DIR.mkdir(exist_ok=True)
 
 WIKI_CATEGORIES = ["Arcade", "Home console", "Portable game console", "Home computer", "Port, Flatpak & Miscellaneous"]
 M3U_EXTS = {".chd", ".rvz", ".pbp", ".zar", ".iso", ".cue", ".dsk", ".adf", ".ipf", ".st", ".dim", ".hdm", ".d88", ".fdi", ".nib", ".do", ".po", ".cas", ".tap", ".t64", ".d64", ".mx1", ".mx2"}
@@ -121,6 +123,14 @@ TARGET_PRESETS = {
     "bazzite": {
         "Bazzite - EmuDeck": {"aliases": {"megadrive": "genesis", "gamecube": "gc"}, "m3u_style": "subfolder"},
         "Bazzite - RetroDECK": {"aliases": {}, "m3u_style": "hidden_folder"},
+    },
+    "ezflashomega": {
+        "EZ-Flash Omega (Standard SD)": {
+            "aliases": {"gbc": "GB"},
+            "folder_case": "upper",
+            "allowed_systems": {"gba", "gb", "gbc", "nes"},
+            "m3u_style": "hidden_folder",
+        },
     },
 }
 
@@ -227,7 +237,7 @@ class ConfigManager:
             self._ensure_sections()
 
     def _ensure_sections(self):
-        for sec in ("General", "Tools", "SystemsEnabled", "Sources", "ExtraSources", "Target_batocera", "Target_pi", "Target_bazzite"):
+        for sec in ("General", "Tools", "SystemsEnabled", "Sources", "ExtraSources", "Target_batocera", "Target_pi", "Target_bazzite", "Target_ezflashomega"):
             if not self.cfg.has_section(sec):
                 self.cfg.add_section(sec)
 
@@ -239,6 +249,7 @@ class ConfigManager:
         self.cfg["General"]["concurrency"] = "2"
         self.cfg["General"]["active_targets"] = "batocera"
         self.cfg["General"]["bigpemu_keys"] = "{ESC},{DOWN},{DOWN},{DOWN},{ENTER},{ENTER}"
+        self.cfg["General"]["readme_action"] = "ask"
         for k in TOOL_SPECS:
             self.cfg["Tools"][k] = detect_tool_path(k)
         for sys_id, meta in SYSTEM_CATALOG.items():
@@ -250,6 +261,7 @@ class ConfigManager:
             "batocera": ("Batocera (Standard)", "Local/SMB", "", "BATOCERA", "root", "22", ""),
             "pi": ("Raspberry Pi - RetroPie", "Local/SMB", "", "retropie.local", "pi", "22", ""),
             "bazzite": ("Bazzite - EmuDeck", "Local/SMB", "", "bazzite.local", "bazzite", "22", ""),
+            "ezflashomega": ("EZ-Flash Omega (Standard SD)", "Local/SMB", "", "", "", "22", ""),
         }
         for t_key, (preset, mode, base_path, host, user, port, key_path) in defaults.items():
             sec = f"Target_{t_key}"
@@ -262,8 +274,9 @@ class ConfigManager:
             self.cfg[sec]["ssh_user"] = user
             self.cfg[sec]["ssh_port"] = port
             self.cfg[sec]["ssh_key"] = key_path
+            ez_fmts = {"gba": ".gba", "gb": ".gb", "gbc": ".gbc", "nes": ".nes"}
             for sys_id, meta in SYSTEM_CATALOG.items():
-                self.cfg[sec][f"fmt.{sys_id}"] = meta["default_fmt"]
+                self.cfg[sec][f"fmt.{sys_id}"] = ez_fmts.get(sys_id, meta["default_fmt"]) if t_key == "ezflashomega" else meta["default_fmt"]
                 for ep in meta.get("extra_paths", []):
                     self.cfg[sec][f"extra.{sys_id}.{ep}"] = ""
         self.save(backup_reason=None)
@@ -348,6 +361,113 @@ def parse_version_tuple(stem: str) -> tuple:
     return (0,)
 
 
+
+EZFLASH_GAME_INDEX = {
+    "AFZJ": "0001", "AMAJ": "0002", "AREJ": "0003", "AKRJ": "0004", "AD2J": "0005",
+    "ACRJ": "0006", "AAMJ": "0007", "AG7J": "0008", "AKWJ": "0009", "ADFJ": "0010",
+    "APBJ": "0011", "AP3J": "0012", "ANPJ": "0013", "AGTJ": "0014", "AFPJ": "0015",
+    "AMJJ": "0016", "AGRJ": "0017", "AWPJ": "0018", "ASHJ": "0019", "AYDJ": "0020",
+    "ABCJ": "0021", "AJPJ": "0022", "AMMJ": "0023", "AMNJ": "0024", "AMZE": "0025",
+    "AFFJ": "0026", "ABSJ": "0027", "AI3E": "0028", "APBE": "0029", "AR2E": "0030",
+    "AKWE": "0031", "AAMP": "0032", "ATHE": "0033", "ACAE": "0034", "ANME": "0035",
+    "ACRE": "0036", "AEJE": "0037", "APFE": "0038", "ASAE": "0039", "ADFE": "0040",
+    "AFZE": "0041", "AFPE": "0042", "AKWP": "0043", "AR2P": "0044", "AAME": "0045",
+    "ARYE": "0046", "ATOJ": "0047", "AKRP": "0048", "ATCP": "0049", "AMAE": "0050",
+    "BAEE": "1098", "BAEP": "1099",
+}
+
+def read_gba_game_code(gba_path: pathlib.Path) -> str:
+    if not gba_path.is_file() or gba_path.suffix.lower() != ".gba":
+        return ""
+    try:
+        with open(gba_path, "rb") as f:
+            hdr = f.read(0xB4)
+        if len(hdr) >= 0xB0:
+            code = hdr[0xAC:0xB0].decode("ascii", errors="ignore").strip()
+            if len(code) == 4 and code.isalnum():
+                return code.upper()
+    except Exception:
+        pass
+    return ""
+
+_EZFLASH_INDEX_CACHE: dict[str, str] = {}
+
+def load_ezflash_game_index(cheat_root: pathlib.Path | None = None) -> dict[str, str]:
+    if not _EZFLASH_INDEX_CACHE:
+        _EZFLASH_INDEX_CACHE.update(EZFLASH_GAME_INDEX)
+        candidates = [TOOLS_DIR / "GameID2cht.bin", TOOLS_DIR / "ezflash_cheat_index.txt"]
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            mp = pathlib.Path(sys._MEIPASS)
+            candidates.extend([mp / "tools" / "GameID2cht.bin", mp / "GameID2cht.bin"])
+        for cand in candidates:
+            if cand.is_file():
+                raw = cand.read_text(encoding="utf-8", errors="ignore")
+                for gcode, cid in re.findall(r"([A-Z0-9]{4})(\d{4})", raw.upper()):
+                    _EZFLASH_INDEX_CACHE[gcode] = cid
+                break
+    if cheat_root and cheat_root.is_dir():
+        for idx_name in ("GameID2cht.bin", "index.txt", "cheat_index.txt", "list.txt"):
+            idx_file = cheat_root / idx_name
+            if idx_file.is_file():
+                raw = idx_file.read_text(encoding="utf-8", errors="ignore")
+                for gcode, cid in re.findall(r"([A-Z0-9]{4})(\d{4})", raw.upper()):
+                    _EZFLASH_INDEX_CACHE[gcode] = cid
+                break
+    return _EZFLASH_INDEX_CACHE
+
+def lookup_ezflash_index_id(game_code: str, cheat_root: pathlib.Path | None = None) -> str:
+    code = game_code.strip().upper()
+    if not code:
+        return ""
+    return load_ezflash_game_index(cheat_root).get(code, "")
+
+def convert_and_stage_ezflash_cheat(
+    src_cht: pathlib.Path,
+    sd_root: pathlib.Path,
+    gba_rom_path: pathlib.Path | None = None,
+    cheat_lib_dir: pathlib.Path | None = None,
+    log_fn=None,
+) -> pathlib.Path | None:
+    """Converts/normalizes a .cht file to EZ-Flash Omega ASCII/CRLF format and renames it to either:
+       1) CHEAT/eng/<0001-2819>.cht when matched by 4-char GBA Game Code in the official index, OR
+       2) CHEAT/<ROM_stem>.cht (matching ROM filename per EZ-Flash Omega manual Section 5)."""
+    if not src_cht.is_file():
+        return None
+    raw_txt = src_cht.read_text(encoding="utf-8", errors="ignore")
+    # Normalize line endings to CRLF and strip non-ASCII characters that can break EZ-Flash Omega parser
+    clean_lines = []
+    for ln in raw_txt.splitlines():
+        s = ln.rstrip()
+        if not s:
+            clean_lines.append("")
+            continue
+        ascii_ln = s.encode("ascii", errors="ignore").decode("ascii")
+        clean_lines.append(ascii_ln)
+    normalized_cht = "\r\n".join(clean_lines) + "\r\n"
+
+    game_code = read_gba_game_code(gba_rom_path) if gba_rom_path else ""
+    if not game_code:
+        m_code = re.search(r"\b([A-Z0-9]{4})\b", src_cht.stem.upper())
+        if m_code and m_code.group(1) in EZFLASH_GAME_INDEX:
+            game_code = m_code.group(1)
+
+    idx_id = lookup_ezflash_index_id(game_code, cheat_lib_dir)
+    if idx_id:
+        eng_dir = sd_root / "CHEAT" / "eng"
+        target_dir = eng_dir if eng_dir.is_dir() else (sd_root / "CHEAT")
+        target_dir.mkdir(parents=True, exist_ok=True)
+        out_cht = target_dir / f"{idx_id}.cht"
+    else:
+        target_dir = sd_root / "CHEAT"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        stem_name = gba_rom_path.stem if gba_rom_path else src_cht.stem
+        out_cht = target_dir / f"{stem_name}.cht"
+
+    out_cht.write_bytes(normalized_cht.encode("ascii", errors="ignore"))
+    if log_fn:
+        log_fn(f"[EZ-FLASH CHEAT] Converted & renamed {src_cht.name} -> {out_cht} (Code={game_code or 'custom'}, ID={idx_id or 'filename-match'})")
+    return out_cht
+
 def build_tool_cmd(tools: dict, key: str, args: list[str]) -> list[str]:
     bin_path = tools.get(key, "")
     if not bin_path:
@@ -360,16 +480,86 @@ def build_tool_cmd(tools: dict, key: str, args: list[str]) -> list[str]:
     return [bin_path, *args]
 
 
-def extract_with_7z(tools: dict, archive: pathlib.Path, out_dir: pathlib.Path) -> bool:
+def extract_with_7z(tools: dict, archive: pathlib.Path, out_dir: pathlib.Path, log_fn=None) -> bool:
     cmd = build_tool_cmd(tools, "7z", ["x", str(archive), f"-o{out_dir}", "-y"])
-    return subprocess.run(cmd, capture_output=True).returncode == 0
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=(subprocess.CREATE_NO_WINDOW if IS_WIN else 0))
+    if res.returncode != 0 and log_fn:
+        tail = "\n".join((res.stderr or res.stdout or "").splitlines()[-20:])
+        log_fn(f"[7Z ERROR] {archive.name} (exit {res.returncode}):\n{tail}")
+    return res.returncode == 0
 
 
-def convert_cart_to_zip(tools: dict, src: pathlib.Path, dst_zip: pathlib.Path) -> bool:
+JUNK_NAME_PATTERNS = re.compile(
+    r"(?:vimm'?s?\s*lair|cdromance|romsfun|romspure|coolrom|wowroms|emulatorgames|romhustler|freeroms|portalroms|theisozone|downloaded\s*from|visit\s*us\s*at)",
+    re.IGNORECASE,
+)
+JUNK_EXTS = {".url", ".lnk", ".website", ".ds_store"}
+DOC_EXTS = {".txt", ".nfo", ".pdf", ".htm", ".html", ".rtf", ".doc", ".docx"}
+NON_ROM_EXTS = JUNK_EXTS | DOC_EXTS | {
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico",
+    ".mp4", ".mkv", ".avi", ".webm", ".mp3", ".wav", ".ogg",
+    ".py", ".pyw", ".pyc", ".ps1", ".bat", ".cmd", ".exe", ".dll",
+    ".ini", ".cfg", ".log", ".db", ".xml", ".dat", ".bak", ".tmp", ".temp", ".part", ".crdownload",
+}
+
+
+def is_packin_junk(p: pathlib.Path) -> bool:
+    low = p.name.lower()
+    if low in {"thumbs.db", ".ds_store", "desktop.ini"}:
+        return True
+    if p.suffix.lower() in JUNK_EXTS:
+        return True
+    if p.suffix.lower() in (DOC_EXTS | {".md"}) and JUNK_NAME_PATTERNS.search(p.stem):
+        return True
+    return False
+
+
+def is_text_readme_md(p: pathlib.Path, sys_id: str) -> bool:
+    if p.suffix.lower() != ".md" or not p.is_file():
+        return False
+    sz = p.stat().st_size
+    if sz == 0 or sz > 65536:
+        return False
+    low_stem = p.stem.lower()
+    if any(k in low_stem for k in ("readme", "read_me", "read-me", "changelog", "changes", "history", "manual", "guide", "credits", "patch", "notes", "info")):
+        return True
+    if sys_id not in {"megadrive", "sega32x", "snes"}:
+        return True
+    sample = p.read_bytes()[:4096]
+    if b"\x00" in sample:
+        return False
+    try:
+        sample.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False
+
+
+def normalize_md_rom_extension(rom_path: pathlib.Path, sys_id: str) -> pathlib.Path:
+    if rom_path.suffix.lower() != ".md" or not rom_path.is_file():
+        return rom_path
+    if sys_id in {"megadrive", "sega32x"}:
+        new_ext = ".32x" if sys_id == "sega32x" else ".bin"
+        target = rom_path.with_suffix(new_ext)
+        if not target.exists():
+            rom_path.rename(target)
+            return target
+    elif sys_id == "snes":
+        sz = rom_path.stat().st_size
+        new_ext = ".smc" if (sz % 1024 == 512) else ".sfc"
+        target = rom_path.with_suffix(new_ext)
+        if not target.exists():
+            rom_path.rename(target)
+            return target
+    return rom_path
+
+
+def convert_cart_to_zip(tools: dict, src: pathlib.Path, dst_zip: pathlib.Path, sys_id: str = "") -> bool:
     if src.suffix.lower() == ".zip":
         shutil.copy2(src, dst_zip)
         return True
-    cmd = build_tool_cmd(tools, "7z", ["a", "-tzip", "-mx=9", str(dst_zip), str(src)])
+    norm_src = normalize_md_rom_extension(src, sys_id)
+    cmd = build_tool_cmd(tools, "7z", ["a", "-tzip", "-mx=9", str(dst_zip), str(norm_src)])
     return subprocess.run(cmd, capture_output=True).returncode == 0 and dst_zip.exists()
 
 
@@ -403,17 +593,40 @@ def run_cmd_with_progress(cmd: list[str], cwd: str | None = None, progress_cb=No
     rc = proc.wait()
     return subprocess.CompletedProcess(cmd, rc, stdout="\n".join(lines), stderr="")
 
-def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: bool = False, progress_cb=None) -> bool:
+def repair_cue_bin_refs(cue_path: pathlib.Path):
+    if cue_path.suffix.lower() != ".cue" or not cue_path.is_file():
+        return
+    txt = cue_path.read_text(encoding="utf-8", errors="ignore")
+    refs = re.findall(r'FILE\s+"([^"]+)"', txt, re.IGNORECASE)
+    if len(refs) == 1 and not (cue_path.parent / refs[0]).exists():
+        bins = [f for f in sorted(cue_path.parent.iterdir()) if f.is_file() and f.suffix.lower() in {".bin", ".img"}]
+        if len(bins) == 1:
+            fixed = re.sub(r'(FILE\s+")[^"]+(")', rf'\g<1>{bins[0].name}\g<2>', txt, count=1, flags=re.IGNORECASE)
+            cue_path.write_text(fixed, encoding="utf-8")
+
+def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: bool = False, progress_cb=None, log_fn=None) -> bool:
+    repair_cue_bin_refs(src)
     mode = "createdvd" if dvd or src.suffix.lower() == ".iso" else "createcd"
     cmd = build_tool_cmd(tools, "chdman", [mode, "-i", str(src), "-o", str(dst_chd), "-f"])
-    if run_cmd_with_progress(cmd, cwd=str(src.parent), progress_cb=progress_cb).returncode != 0:
+    res = run_cmd_with_progress(cmd, cwd=str(src.parent), progress_cb=progress_cb)
+    if res.returncode != 0:
+        if log_fn:
+            log_fn(f"[CHDMAN ERROR] {src.name} (exit {res.returncode}):\n{res.stdout}")
         return False
     ver = build_tool_cmd(tools, "chdman", ["verify", "-i", str(dst_chd)])
-    if subprocess.run(ver, capture_output=True).returncode != 0:
+    vres = subprocess.run(ver, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=(subprocess.CREATE_NO_WINDOW if IS_WIN else 0))
+    if vres.returncode != 0:
+        if log_fn:
+            log_fn(f"[CHDMAN VERIFY ERROR] {dst_chd.name} (exit {vres.returncode}):\n{vres.stderr or vres.stdout}")
         dst_chd.unlink(missing_ok=True)
         return False
     return dst_chd.exists() and dst_chd.stat().st_size > 102400
 
+
+
+def convert_to_cso(tools: dict, src: pathlib.Path, dst_cso: pathlib.Path, progress_cb=None) -> bool:
+    cmd = build_tool_cmd(tools, "maxcso", [str(src), "-o", str(dst_cso)])
+    return run_cmd_with_progress(cmd, progress_cb=progress_cb).returncode == 0 and dst_cso.exists() and dst_cso.stat().st_size > 102400
 
 def convert_to_rvz(tools: dict, src: pathlib.Path, dst_rvz: pathlib.Path, progress_cb=None) -> bool:
     cmd = build_tool_cmd(tools, "DolphinTool", ["convert", "-i", str(src), "-o", str(dst_rvz), "-f", "rvz", "-c", "zstd", "-l", "5", "-b", "131072"])
@@ -573,25 +786,70 @@ def classify_transfers(staged: list[pathlib.Path], inv: dict[str, tuple[str, int
     return brand_new, dupes, upgrades
 
 
+def verify_remote_mount_rw(t_cfg: dict, dst_dir: str) -> tuple[bool, str]:
+    if t_cfg["mode"] != "SSH/SCP" or not dst_dir.startswith("/media/"):
+        return True, ""
+    parts = pathlib.PurePosixPath(dst_dir).parts
+    mount_root = "/".join(parts[:3]) if len(parts) >= 3 else dst_dir
+    res = run_ssh_bash(t_cfg, f"mount | grep '{mount_root}'")
+    info = (res.stdout or "").strip()
+    if "(rw" not in info:
+        return False, f"Mount check failed for {mount_root}: not mounted read-write ({info or 'unmounted'})"
+    return True, ""
+
+
 def transfer_item(t_cfg: dict, src: pathlib.Path, dst_dir: str, pacing: dict) -> bool:
     time.sleep(pacing["chunk_delay_s"])
+    ok_mnt, _ = verify_remote_mount_rw(t_cfg, dst_dir)
+    if not ok_mnt:
+        return False
     if t_cfg["mode"] == "SSH/SCP":
         run_ssh_bash(t_cfg, f'mkdir -p "{dst_dir}"')
-        cmd = ["scp", "-P", t_cfg.get("ssh_port", "22"), "-p", "-l", str(pacing["bwlimit_kbps"])]
+        cmd = ["scp", "-P", t_cfg.get("ssh_port", "22"), "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=10", "-p", "-l", str(pacing["bwlimit_kbps"])]
         if t_cfg.get("ssh_key"):
             cmd.extend(["-i", t_cfg["ssh_key"]])
         if src.is_dir():
             cmd.append("-r")
         cmd.extend([str(src), f"{t_cfg['ssh_user']}@{t_cfg['ssh_host']}:{dst_dir}/"])
-        return subprocess.run(cmd, capture_output=True).returncode == 0
+        if subprocess.run(cmd, capture_output=True).returncode != 0:
+            return False
+        if src.is_file():
+            remote_file = f"{dst_dir.rstrip('/')}/{src.name}"
+            sz_res = run_ssh_bash(t_cfg, f'stat -c%s "{remote_file}" 2>/dev/null || echo 0')
+            remote_sz = int((sz_res.stdout or "0").strip() or 0)
+            return remote_sz == src.stat().st_size
+        return True
     out_dir = pathlib.Path(dst_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     dst = out_dir / src.name
     if src.is_dir():
         shutil.copytree(src, dst, dirs_exist_ok=True)
-    else:
-        shutil.copy2(src, dst)
-    return dst.exists()
+        return dst.is_dir()
+    shutil.copy2(src, dst)
+    return dst.exists() and dst.stat().st_size == src.stat().st_size
+
+
+def sync_system_extra_paths(sys_id: str, t_key: str, cfg_mgr: ConfigManager, t_cfg: dict, pacing: dict, log_fn) -> list[str]:
+    errs = []
+    meta = SYSTEM_CATALOG.get(sys_id, {})
+    for ep in meta.get("extra_paths", []):
+        src_str = cfg_mgr.cfg["ExtraSources"].get(f"{sys_id}.{ep}", "").strip()
+        dst_str = t_cfg.get(f"extra.{sys_id}.{ep}", "").strip()
+        if not src_str or not dst_str:
+            continue
+        src_p = pathlib.Path(src_str)
+        if not src_p.is_dir():
+            continue
+        entries = [x for x in sorted(src_p.iterdir()) if not x.name.startswith(".")]
+        if not entries:
+            continue
+        log_fn(f"[EXTRA SYNC] {t_key.upper()}/{sys_id} [{ep}]: syncing {len(entries)} item(s) -> {dst_str}")
+        for entry in entries:
+            if transfer_item(t_cfg, entry, dst_str, pacing):
+                log_fn(f"  [OK] {sys_id} [{ep}]: {entry.name}")
+            else:
+                errs.append(f"[{t_key}/{sys_id}:{ep}] Failed transferring {entry.name}")
+    return errs
 
 
 def delete_remote_old_files(t_cfg: dict, dst_dir: str, rel_paths: list[str]):
@@ -646,33 +904,63 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
         tmp_work = pathlib.Path(tempfile.mkdtemp(prefix=f"rss_{sys_id}_"))
         try:
             work_item = item
+            if item.is_file() and is_packin_junk(item):
+                move_to_trash(item)
+                log_fn(f"[JUNK REMOVED] {sys_id}: deleted pack-in file {item.name}")
+                continue
+            if item.is_file() and (item.suffix.lower() in DOC_EXTS or is_text_readme_md(item, sys_id)):
+                readme_bucket = stage_dir / "_readmes"
+                readme_bucket.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(item, readme_bucket / item.name)
+                consumed_sources.append(item)
+                continue
             if item.is_file() and item.suffix.lower() in {".7z", ".zip", ".rar"}:
-                if meta["kind"] == "cart" and fmt == ".zip" and item.suffix.lower() == ".zip":
-                    dst = stage_dir / item.name
-                    shutil.copy2(item, dst)
-                    outputs.append(dst)
-                    consumed_sources.append(item)
-                    continue
                 if stage_cb: stage_cb(f"extracting {item.name}", None)
-                if not extract_with_7z(tools, item, tmp_work):
+                if not extract_with_7z(tools, item, tmp_work, log_fn=log_fn):
                     errors.append(f"[{sys_id}] Failed extracting {item.name}")
                     continue
-                extracted = [f for f in sorted(tmp_work.rglob("*")) if f.is_file()]
-                if not extracted:
-                    errors.append(f"[{sys_id}] Empty archive {item.name}")
+                rom_candidates = []
+                for ef in sorted(tmp_work.rglob("*")):
+                    if not ef.is_file():
+                        continue
+                    if is_packin_junk(ef):
+                        ef.unlink(missing_ok=True)
+                        continue
+                    if ef.suffix.lower() in DOC_EXTS or is_text_readme_md(ef, sys_id):
+                        readme_bucket = stage_dir / "_readmes"
+                        readme_bucket.mkdir(parents=True, exist_ok=True)
+                        dest_doc = readme_bucket / f"{item.stem}__{ef.name}" if (readme_bucket / ef.name).exists() else (readme_bucket / ef.name)
+                        shutil.copy2(ef, dest_doc)
+                        ef.unlink(missing_ok=True)
+                        continue
+                    if ef.suffix.lower() in NON_ROM_EXTS:
+                        ef.unlink(missing_ok=True)
+                        continue
+                    rom_candidates.append(ef)
+                if not rom_candidates:
+                    errors.append(f"[{sys_id}] No valid ROM/disc files found in {item.name}")
                     continue
-                work_item = extracted[0]
+                work_item = rom_candidates[0]
 
             if meta["kind"] == "cart":
                 if stage_cb: stage_cb(f"compressing {item.stem}", None)
-                dst = stage_dir / (f"{item.stem}.zip" if fmt == ".zip" else work_item.name)
-                ok = convert_cart_to_zip(tools, work_item, dst) if fmt == ".zip" else bool(shutil.copy2(work_item, dst))
+                norm_work = normalize_md_rom_extension(work_item, sys_id)
+                dst = stage_dir / (f"{item.stem}.zip" if fmt == ".zip" else norm_work.name)
+                ok = convert_cart_to_zip(tools, norm_work, dst, sys_id=sys_id) if fmt == ".zip" else bool(shutil.copy2(norm_work, dst))
                 if ok:
                     outputs.append(dst)
                     consumed_sources.append(item)
                 else:
                     errors.append(f"[{sys_id}] Failed converting {item.name}")
             elif sys_id == "jaguarcd" and fmt == ".bigpimg":
+                pre = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".bigpimg"]
+                if pre:
+                    for pf in pre:
+                        dst = stage_dir / pf.name
+                        shutil.copy2(pf, dst)
+                        outputs.append(dst)
+                    consumed_sources.append(item)
+                    continue
                 if stage_cb: stage_cb(f"BigPEmu {item.stem}", None)
                 cue = next((f for f in tmp_work.rglob("*") if f.suffix.lower() in {".cue", ".cdi"}), work_item)
                 dst = stage_dir / f"{item.stem}.bigpimg"
@@ -682,23 +970,71 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 else:
                     errors.append(f"[{sys_id}] BigPEmu conversion failed for {item.name}")
             elif sys_id in {"gamecube", "wii"} and fmt == ".rvz":
-                if stage_cb: stage_cb(f"RVZ {item.stem}", 0.0)
-                disc = next((f for f in tmp_work.rglob("*") if f.suffix.lower() in {".iso", ".gcm", ".wbfs", ".gcz", ".ciso"}), work_item)
-                dst = stage_dir / f"{item.stem}.rvz"
-                if convert_to_rvz(tools, disc, dst, progress_cb=progress_cb):
-                    outputs.append(dst)
+                pre = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".rvz"]
+                if pre:
+                    if stage_cb: stage_cb(f"verifying RVZ {item.stem}", None)
+                    all_ok = True
+                    for pf in pre:
+                        ver = build_tool_cmd(tools, "DolphinTool", ["verify", "-i", str(pf)])
+                        if subprocess.run(ver, capture_output=True, creationflags=(subprocess.CREATE_NO_WINDOW if IS_WIN else 0)).returncode != 0:
+                            all_ok = False
+                            break
+                        dst = stage_dir / pf.name
+                        shutil.copy2(pf, dst)
+                        outputs.append(dst)
+                    if all_ok:
+                        consumed_sources.append(item)
+                    else:
+                        errors.append(f"[{sys_id}] pre-packaged RVZ failed verify in {item.name}")
+                    continue
+                wbfs_files = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".wbfs"]
+                if wbfs_files:
+                    for wf in wbfs_files:
+                        dst = stage_dir / wf.name
+                        shutil.copy2(wf, dst)
+                        outputs.append(dst)
                     consumed_sources.append(item)
-                else:
-                    errors.append(f"[{sys_id}] DolphinTool RVZ failed for {item.name}")
+                    continue
+                discs = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() in {".iso", ".gcm", ".gcz", ".ciso"}] or [work_item]
+                all_ok = True
+                for disc in discs:
+                    stem = item.stem if len(discs) == 1 else disc.stem
+                    if stage_cb: stage_cb(f"RVZ {stem}", 0.0)
+                    dst = stage_dir / f"{stem}.rvz"
+                    if convert_to_rvz(tools, disc, dst, progress_cb=progress_cb):
+                        outputs.append(dst)
+                    else:
+                        all_ok = False
+                        errors.append(f"[{sys_id}] DolphinTool RVZ failed for {disc.name}")
+                        break
+                if all_ok:
+                    consumed_sources.append(item)
             elif sys_id in {"xbox", "xbox360"} and fmt in {".xiso", ".cso", ".cci", ".god", ".zar"}:
+                pre = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == fmt.lower()]
+                if pre and fmt != ".god":
+                    for pf in pre:
+                        dst = stage_dir / pf.name
+                        shutil.copy2(pf, dst)
+                        outputs.append(dst)
+                    consumed_sources.append(item)
+                    continue
                 if stage_cb: stage_cb(f"XGDTool {item.stem}", None)
-                res_out = convert_xbox_xgd(tools, work_item, stage_dir, fmt)
+                iso_src = next((f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".iso"), work_item)
+                res_out = convert_xbox_xgd(tools, iso_src, stage_dir, fmt)
                 if res_out:
                     outputs.append(res_out)
                     consumed_sources.append(item)
                 else:
                     errors.append(f"[{sys_id}] XGDTool {fmt} failed for {item.name}")
             elif sys_id == "wiiu" and fmt == ".wua":
+                pre = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".wua"]
+                if pre:
+                    for pf in pre:
+                        dst = stage_dir / pf.name
+                        shutil.copy2(pf, dst)
+                        outputs.append(dst)
+                    consumed_sources.append(item)
+                    continue
                 if stage_cb: stage_cb(f"WUA {item.stem}", None)
                 dst = stage_dir / f"{item.stem}.wua"
                 if convert_wiiu_wua(tools, work_item.parent if work_item.is_file() else work_item, dst):
@@ -706,14 +1042,60 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                     consumed_sources.append(item)
                 else:
                     errors.append(f"[{sys_id}] zarchive .wua failed for {item.name}")
+            elif sys_id == "psp" and item.is_file() and item.suffix.lower() in {".7z", ".zip", ".rar"} and not any(
+                f.suffix.lower() in {".iso", ".cso", ".chd", ".pbp"} for f in tmp_work.rglob("*") if f.is_file()
+            ):
+                tex_ini = next((f for f in sorted(tmp_work.rglob("*")) if f.is_file() and f.name.lower() == "textures.ini"), None)
+                id_dirs = [d for d in sorted(tmp_work.rglob("*")) if d.is_dir() and re.match(r"^[A-Z]{4}\d{5}", d.name.upper())]
+                extra_tex = tools.get("_extra_psp.textures", "").strip()
+                extra_dlc = tools.get("_extra_psp.saves_dlc", "").strip()
+                if tex_ini and extra_tex:
+                    tex_root = tex_ini.parent
+                    gid = tex_root.name.upper() if re.match(r"^[A-Z]{4}\d{5}$", tex_root.name.upper()) else None
+                    if not gid:
+                        txt = tex_ini.read_text(encoding="utf-8", errors="ignore")
+                        m_id = re.search(r"\b([A-Z]{4}\d{5})\b", txt)
+                        gid = m_id.group(1) if m_id else None
+                    if gid:
+                        shutil.copytree(tex_root, pathlib.Path(extra_tex) / gid, dirs_exist_ok=True)
+                        consumed_sources.append(item)
+                        log_fn(f"[PSP ASSET] Staged texture pack {gid} from {item.name} -> {extra_tex}")
+                        continue
+                if id_dirs and extra_dlc:
+                    for id_d in id_dirs:
+                        ufiles = [f.name.upper() for f in id_d.rglob("*") if f.is_file()]
+                        sub = "GAME" if any(fn.endswith((".EDAT", ".PBP")) for fn in ufiles) else "SAVEDATA"
+                        shutil.copytree(id_d, pathlib.Path(extra_dlc) / "PSP" / sub / id_d.name.upper(), dirs_exist_ok=True)
+                    consumed_sources.append(item)
+                    log_fn(f"[PSP ASSET] Staged {len(id_dirs)} DLC/Save folder(s) from {item.name} -> {extra_dlc}")
+                    continue
+                errors.append(f"[psp] {item.name}: archive has no disc image (configure ExtraSources psp.textures / psp.saves_dlc for asset packs)")
+                continue
+            elif sys_id == "psp" and fmt == ".cso":
+                pre = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".cso"]
+                if pre:
+                    for pf in pre:
+                        dst = stage_dir / pf.name
+                        shutil.copy2(pf, dst)
+                        outputs.append(dst)
+                    consumed_sources.append(item)
+                    continue
+                if stage_cb: stage_cb(f"CSO {item.stem}", 0.0)
+                iso_src = next((f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".iso"), work_item)
+                dst = stage_dir / f"{item.stem}.cso"
+                if convert_to_cso(tools, iso_src, dst, progress_cb=progress_cb):
+                    outputs.append(dst)
+                    consumed_sources.append(item)
+                else:
+                    errors.append(f"[{sys_id}] maxcso failed for {item.name}")
             elif fmt == ".chd":
-                pre_chds = [f for f in tmp_work.rglob("*") if f.suffix.lower() == ".chd"]
+                pre_chds = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() == ".chd"]
                 if pre_chds:
                     if stage_cb: stage_cb(f"verifying CHD {item.stem}", None)
                     all_ok = True
                     for pc in pre_chds:
                         ver = build_tool_cmd(tools, "chdman", ["verify", "-i", str(pc)])
-                        if subprocess.run(ver, capture_output=True).returncode != 0:
+                        if subprocess.run(ver, capture_output=True, creationflags=(subprocess.CREATE_NO_WINDOW if IS_WIN else 0)).returncode != 0:
                             all_ok = False
                             break
                         dst_pc = stage_dir / pc.name
@@ -724,14 +1106,29 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                     else:
                         errors.append(f"[{sys_id}] pre-packaged CHD failed verify in {item.name}")
                     continue
-                if stage_cb: stage_cb(f"CHD {item.stem}", 0.0)
-                cue = next((f for f in tmp_work.rglob("*") if f.suffix.lower() in {".cue", ".gdi", ".iso", ".ccd"}), work_item)
-                dst = stage_dir / f"{item.stem}.chd"
-                if convert_to_chd(tools, cue, dst, dvd=(sys_id in {"ps2", "psp"}), progress_cb=progress_cb):
-                    outputs.append(dst)
+                descriptors = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() in {".cue", ".gdi", ".iso", ".ccd"}]
+                if not descriptors:
+                    bin_files = [f for f in sorted(tmp_work.rglob("*")) if f.suffix.lower() in {".bin", ".img"}]
+                    if bin_files:
+                        for bf in bin_files:
+                            auto_cue = bf.with_suffix(".cue")
+                            auto_cue.write_text(f'FILE "{bf.name}" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n', encoding="utf-8")
+                            descriptors.append(auto_cue)
+                    else:
+                        descriptors = [work_item]
+                all_ok = True
+                for desc in descriptors:
+                    stem = item.stem if len(descriptors) == 1 else desc.stem
+                    if stage_cb: stage_cb(f"CHD {stem}", 0.0)
+                    dst = stage_dir / f"{stem}.chd"
+                    if convert_to_chd(tools, desc, dst, dvd=(sys_id in {"ps2", "psp"}), progress_cb=progress_cb, log_fn=log_fn):
+                        outputs.append(dst)
+                    else:
+                        all_ok = False
+                        errors.append(f"[{sys_id}] chdman failed for {desc.name}")
+                        break
+                if all_ok:
                     consumed_sources.append(item)
-                else:
-                    errors.append(f"[{sys_id}] chdman failed for {item.name}")
             else:
                 dst = stage_dir / work_item.name
                 shutil.copy2(work_item, dst)
@@ -747,7 +1144,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
 def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigManager, stage_root: pathlib.Path, log_fn, status_cb=None) -> tuple[dict, set[pathlib.Path], list[str]]:
     max_workers = max(1, min(3, int(cfg_mgr.cfg["General"].get("concurrency", "2") or 2)))
     max_discs = 1 if max_workers <= 2 else 2
-    tools = dict(cfg_mgr.cfg["Tools"]); tools["_bigpemu_keys"] = cfg_mgr.cfg["General"].get("bigpemu_keys", "{ESC},{DOWN},{DOWN},{DOWN},{ENTER},{ENTER}")
+    tools = dict(cfg_mgr.cfg["Tools"]); tools["_bigpemu_keys"] = cfg_mgr.cfg["General"].get("bigpemu_keys", "{ESC},{DOWN},{DOWN},{DOWN},{ENTER},{ENTER}"); tools.update({f"_extra_{k}": v for k, v in cfg_mgr.cfg["ExtraSources"].items()})
 
     pending = list(tasks)
     active = []
@@ -841,6 +1238,8 @@ class RomSyncStudioApp(tk.Tk):
         self.geometry("980x700")
         self.cfg_mgr = ConfigManager()
         self.log_lines = []
+        self._active_log_fh = None
+        self._log_lock = threading.Lock()
         self._build_ui()
         self.after(300, self._check_missing_tools_startup)
 
@@ -861,9 +1260,16 @@ class RomSyncStudioApp(tk.Tk):
         self.after(0, _apply)
 
     def log(self, msg: str):
-        stamp = datetime.now().strftime("%H:%M:%S")
+        stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         line = f"[{stamp}] {msg}"
-        self.log_lines.append(line)
+        with self._log_lock:
+            self.log_lines.append(line)
+            if self._active_log_fh:
+                try:
+                    self._active_log_fh.write(line + "\n")
+                    self._active_log_fh.flush()
+                except Exception:
+                    pass
         self.after(0, lambda: (self.log_box.insert("end", line + "\n"), self.log_box.see("end")))
 
     def _build_ui(self):
@@ -897,7 +1303,7 @@ class RomSyncStudioApp(tk.Tk):
 
         self.target_vars = {}
         active_t = set(self.cfg_mgr.cfg["General"].get("active_targets", "batocera").split(","))
-        for idx, (tk_key, label) in enumerate([("batocera", "Batocera"), ("pi", "Raspberry Pi"), ("bazzite", "Bazzite")]):
+        for idx, (tk_key, label) in enumerate([("batocera", "Batocera"), ("pi", "Raspberry Pi"), ("bazzite", "Bazzite"), ("ezflashomega", "EZ-Flash Omega")]):
             v = tk.BooleanVar(value=(tk_key in active_t))
             self.target_vars[tk_key] = v
             ttk.Checkbutton(top, text=label, variable=v).grid(row=0, column=idx, padx=10, sticky="w")
@@ -907,9 +1313,23 @@ class RomSyncStudioApp(tk.Tk):
         for idx, val in enumerate(["1", "2", "3"], start=1):
             ttk.Radiobutton(top, text=f"{val} at a time", variable=self.conc_var, value=val).grid(row=1, column=idx, sticky="w")
 
+        ttk.Label(top, text="Readmes & Docs:").grid(row=2, column=0, pady=4, sticky="w")
+        self.readme_act_var = tk.StringVar(value=self.cfg_mgr.cfg["General"].get("readme_action", "ask"))
+        readme_opts = [
+            "ask (Prompt when readmes found)",
+            "both (Save to Source & Dest readme/)",
+            "source (Save to Source readme/ only)",
+            "dest (Save to Dest readme/ only)",
+            "delete (Auto-delete all readmes)",
+        ]
+        cur_ra = self.cfg_mgr.cfg["General"].get("readme_action", "ask")
+        matched_ra = next((o for o in readme_opts if o.startswith(cur_ra)), readme_opts[0])
+        self.readme_act_var.set(matched_ra)
+        ttk.Combobox(top, textvariable=self.readme_act_var, values=readme_opts, state="readonly", width=36).grid(row=2, column=1, columnspan=3, sticky="w", padx=4)
+
         note = "Note: Running more conversions at once finishes faster, though lower-RAM PCs may slow down or run out of memory on large disc images. Max 1 disc system runs on '2', and max 2 disc systems on '3' (paired with non-blocking cartridge slots)."
         note_lbl = ttk.Label(top, text=note, wraplength=880, foreground="#555")
-        note_lbl.grid(row=2, column=0, columnspan=5, sticky="w", pady=(2, 4))
+        note_lbl.grid(row=3, column=0, columnspan=5, sticky="w", pady=(2, 4))
         top.bind("<Configure>", lambda e: note_lbl.configure(wraplength=max(320, e.width - 24)))
 
         sys_box = ttk.LabelFrame(self.tab_run, text="Systems to Process in This Run", padding=4)
@@ -1024,6 +1444,7 @@ class RomSyncStudioApp(tk.Tk):
                 ttk.Checkbutton(body, text=f"{sys_id} ({meta['name']})", variable=ev, width=34).grid(row=row, column=0, sticky="w", padx=4, pady=2)
                 ttk.Entry(body, textvariable=pv).grid(row=row, column=1, sticky="ew", padx=4)
                 ttk.Button(body, text="Browse", command=lambda s=sys_id, v=pv: self._browse_source_folder(s, v)).grid(row=row, column=2, padx=2)
+                ttk.Button(body, text="Auto", width=5, command=lambda s=sys_id: self._autodetect_single_source(s)).grid(row=row, column=3, padx=2)
                 row += 1
                 for ep in meta.get("extra_paths", []):
                     epv = tk.StringVar(value=self.cfg_mgr.cfg["ExtraSources"].get(f"{sys_id}.{ep}", ""))
@@ -1037,7 +1458,7 @@ class RomSyncStudioApp(tk.Tk):
         sub_nb = ttk.Notebook(self.tab_dests)
         sub_nb.pack(fill="both", expand=True, padx=4, pady=4)
         self.dest_ui = {}
-        for t_key, label in [("batocera", "Batocera"), ("pi", "Raspberry Pi"), ("bazzite", "Bazzite")]:
+        for t_key, label in [("batocera", "Batocera"), ("pi", "Raspberry Pi"), ("bazzite", "Bazzite"), ("ezflashomega", "EZ-Flash Omega")]:
             frame = ttk.Frame(sub_nb)
             sub_nb.add(frame, text=label)
             sec = f"Target_{t_key}"
@@ -1078,28 +1499,35 @@ class RomSyncStudioApp(tk.Tk):
             ttk.Label(hdr, text="Note: PS1 .pbp EBOOTs must go in 'psx', not 'psp' when emulating.", foreground="#884400").grid(row=3, column=2, columnspan=4, sticky="e")
 
             inner = self._make_scrollable(frame)
-            fmt_vars, extra_dst_vars = {}, {}
+            fmt_vars, dir_vars, extra_dst_vars = {}, {}, {}
             for cat in WIKI_CATEGORIES:
                 cat_items = [(s, m) for s, m in SYSTEM_CATALOG.items() if m["cat"] == cat]
                 if not cat_items:
                     continue
                 body = self._make_collapsible_category(inner, f"{cat} ({len(cat_items)})", expanded=(cat in {"Home console", "Portable game console"}))
-                body.columnconfigure(4, weight=1)
+                body.columnconfigure(6, weight=1)
                 r = 0
                 for sys_id, meta in cat_items:
                     fv = tk.StringVar(value=self.cfg_mgr.cfg[sec].get(f"fmt.{sys_id}", meta["default_fmt"]))
+                    dv = tk.StringVar(value=self.cfg_mgr.cfg[sec].get(f"dir.{sys_id}", ""))
                     fmt_vars[sys_id] = fv
-                    ttk.Label(body, text=f"{sys_id} ({meta['name']})", width=30).grid(row=r, column=0, sticky="w", padx=4, pady=1)
+                    dir_vars[sys_id] = dv
+                    ttk.Label(body, text=f"{sys_id} ({meta['name']})", width=28).grid(row=r, column=0, sticky="w", padx=4, pady=1)
                     for ci, opt in enumerate(meta["formats"], start=1):
-                        ttk.Radiobutton(body, text=opt, variable=fv, value=opt).grid(row=r, column=ci, sticky="w", padx=4)
+                        ttk.Radiobutton(body, text=opt, variable=fv, value=opt).grid(row=r, column=ci, sticky="w", padx=3)
+                    ttk.Label(body, text="Folder:", foreground="#555").grid(row=r, column=5, sticky="e", padx=(8, 2))
+                    ttk.Entry(body, textvariable=dv).grid(row=r, column=6, sticky="ew", padx=2)
+                    ttk.Button(body, text="Browse", command=lambda v=dv, s=sys_id: v.set(filedialog.askdirectory(title=f"Select Destination Folder for {s}") or v.get())).grid(row=r, column=7, padx=2)
+                    ttk.Button(body, text="Auto", width=5, command=lambda tk_k=t_key, s=sys_id: self._autodetect_single_dest(tk_k, s)).grid(row=r, column=8, padx=2)
                     r += 1
                     for ep in meta.get("extra_paths", []):
                         edv = tk.StringVar(value=self.cfg_mgr.cfg[sec].get(f"extra.{sys_id}.{ep}", ""))
                         extra_dst_vars[f"{sys_id}.{ep}"] = edv
                         ttk.Label(body, text=f"   -> {sys_id} [{ep}] dest:").grid(row=r, column=0, sticky="e", padx=4)
-                        ttk.Entry(body, textvariable=edv).grid(row=r, column=1, columnspan=4, sticky="ew", padx=4)
+                        ttk.Entry(body, textvariable=edv).grid(row=r, column=1, columnspan=6, sticky="ew", padx=2)
+                        ttk.Button(body, text="Browse", command=lambda v=edv, s=sys_id, e=ep: v.set(filedialog.askdirectory(title=f"Select Destination for {s} [{e}]") or v.get())).grid(row=r, column=7, padx=2)
                         r += 1
-            self.dest_ui[t_key] = {"preset": preset_v, "mode": mode_v, "base": base_v, "bios": bios_v, "medium": med_v, "host": host_v, "user": user_v, "port": port_v, "key": key_v, "fmts": fmt_vars, "extras": extra_dst_vars}
+            self.dest_ui[t_key] = {"preset": preset_v, "mode": mode_v, "base": base_v, "bios": bios_v, "medium": med_v, "host": host_v, "user": user_v, "port": port_v, "key": key_v, "fmts": fmt_vars, "dirs": dir_vars, "extras": extra_dst_vars}
 
     def _build_tools_tab(self):
         box = ttk.Frame(self.tab_tools, padding=10)
@@ -1156,8 +1584,29 @@ class RomSyncStudioApp(tk.Tk):
         ttk.Checkbutton(s_row, text="Remove older superseded versions at destination", variable=self.lib_del_old_v).pack(side="left", padx=10)
         self.btn_lib_scan = ttk.Button(s_row, text="Scan & Sync Missing ROMs", command=self._start_library_sync)
         self.btn_lib_scan.pack(side="right", padx=4)
-        self.lib_out = tk.Text(sync_lf, height=11, wrap="word")
+        self.lib_out = tk.Text(sync_lf, height=8, wrap="word")
         self.lib_out.pack(fill="both", expand=True, pady=(4, 0))
+
+        ez_lf = ttk.LabelFrame(box, text="EZ-Flash Omega Cheat Converter & Renamer (.cht -> SD Card CHEAT/)", padding=8)
+        ez_lf.pack(fill="x", pady=(8, 0))
+        self.ez_cht_v = tk.StringVar(value="")
+        self.ez_rom_v = tk.StringVar(value="")
+        self.ez_sd_v = tk.StringVar(value=self.cfg_mgr.cfg["Target_ezflashomega"].get("base_roms_path", ""))
+        r_ez1 = ttk.Frame(ez_lf); r_ez1.pack(fill="x", pady=2)
+        ttk.Label(r_ez1, text="Source .cht File:", width=18).pack(side="left")
+        ttk.Entry(r_ez1, textvariable=self.ez_cht_v).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(r_ez1, text="Browse", command=lambda: self.ez_cht_v.set(filedialog.askopenfilename(filetypes=[("Cheat Files", "*.cht *.clt *.txt"), ("All Files", "*.*")]) or self.ez_cht_v.get())).pack(side="left")
+
+        r_ez2 = ttk.Frame(ez_lf); r_ez2.pack(fill="x", pady=2)
+        ttk.Label(r_ez2, text="Matching .gba ROM:", width=18).pack(side="left")
+        ttk.Entry(r_ez2, textvariable=self.ez_rom_v).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(r_ez2, text="Browse", command=lambda: self.ez_rom_v.set(filedialog.askopenfilename(filetypes=[("GBA ROM", "*.gba"), ("All Files", "*.*")]) or self.ez_rom_v.get())).pack(side="left")
+
+        r_ez3 = ttk.Frame(ez_lf); r_ez3.pack(fill="x", pady=2)
+        ttk.Label(r_ez3, text="EZ-Flash SD Root:", width=18).pack(side="left")
+        ttk.Entry(r_ez3, textvariable=self.ez_sd_v).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(r_ez3, text="Browse", command=lambda: self.ez_sd_v.set(filedialog.askdirectory() or self.ez_sd_v.get())).pack(side="left", padx=(0, 6))
+        ttk.Button(r_ez3, text="Convert & Install Cheat", command=self._run_ezflash_cheat_convert).pack(side="left")
 
     def _build_about_tab(self):
         box = ttk.Frame(self.tab_about, padding=16)
@@ -1210,6 +1659,80 @@ class RomSyncStudioApp(tk.Tk):
                 new_dir.mkdir(parents=True, exist_ok=True)
                 chosen = str(new_dir)
         var.set(chosen)
+
+    def _autodetect_single_source(self, sys_id: str):
+        meta = SYSTEM_CATALOG[sys_id]
+        base_candidates = []
+        cur = self.src_path_vars[sys_id].get().strip()
+        if cur:
+            cp = pathlib.Path(cur)
+            sys_root = cp.parent if cp.name.lower() == "new" else cp
+            if sys_root.parent.is_dir():
+                base_candidates.append(sys_root.parent)
+        for v in self.src_path_vars.values():
+            val = v.get().strip()
+            if val:
+                vp = pathlib.Path(val)
+                s_dir = vp.parent if vp.name.lower() == "new" else vp
+                if s_dir.parent.is_dir() and s_dir.parent not in base_candidates:
+                    base_candidates.append(s_dir.parent)
+        for fallback in (pathlib.Path(r"D:\ROMS"), pathlib.Path.home() / "Downloads" / "roms", pathlib.Path.home() / "ROMs"):
+            if fallback.is_dir() and fallback not in base_candidates:
+                base_candidates.append(fallback)
+        names = [sys_id] + [k for k, v in FOLDER_ALIASES.items() if v == sys_id and k != sys_id] + [f"atari{sys_id}"]
+        found_sub = None
+        for bp in base_candidates:
+            for nm in names:
+                cand = next((d for d in bp.iterdir() if d.is_dir() and d.name.lower() == nm.lower()), None)
+                if cand is not None:
+                    found_sub = cand
+                    break
+            if found_sub is not None:
+                break
+        if found_sub is None:
+            picked = filedialog.askdirectory(title=f"Select Base ROMs Folder to Auto-Detect '{sys_id}'")
+            if not picked:
+                return
+            bp = pathlib.Path(picked)
+            for nm in names:
+                cand = next((d for d in bp.iterdir() if d.is_dir() and d.name.lower() == nm.lower()), None)
+                if cand is not None:
+                    found_sub = cand
+                    break
+        if found_sub is None:
+            messagebox.showwarning("Not Found", f"Could not find a source folder for '{sys_id}'.")
+            return
+        new_sub = next((d for d in found_sub.iterdir() if d.is_dir() and d.name.lower() == "new"), None)
+        chosen = new_sub if (meta["kind"] == "cart" and new_sub is not None) else found_sub
+        self.src_path_vars[sys_id].set(str(chosen))
+        for ep in meta.get("extra_paths", []):
+            ep_sub = next((d for d in found_sub.iterdir() if d.is_dir() and ep.split("_")[0] in d.name.lower()), None)
+            if ep_sub:
+                self.extra_src_vars[f"{sys_id}.{ep}"].set(str(ep_sub))
+        messagebox.showinfo("Source Auto-Detected", f"Set '{sys_id}' source to:\n{chosen}")
+
+    def _autodetect_single_dest(self, t_key: str, sys_id: str):
+        ui = self.dest_ui[t_key]
+        base_str = ui["base"].get().strip()
+        if not base_str:
+            messagebox.showwarning("Missing Base Path", f"Set Base ROMs Path for {t_key.upper()} first.")
+            return
+        preset_meta = TARGET_PRESETS[t_key].get(ui["preset"].get(), {"aliases": {}})
+        mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
+        if preset_meta.get("folder_case") == "upper":
+            mapped_sys = mapped_sys.upper()
+        sep = "\\" if ("\\" in base_str and "/" not in base_str) else "/"
+        cand_path = f"{base_str.rstrip('/\\')}{sep}{mapped_sys}"
+        exists = False
+        if ui["mode"].get() == "SSH/SCP":
+            t_cfg = {"mode": "SSH/SCP", "ssh_host": ui["host"].get().strip(), "ssh_user": ui["user"].get().strip(), "ssh_port": ui["port"].get().strip() or "22", "ssh_key": ui["key"].get().strip()}
+            res = run_ssh_bash(t_cfg, f'[ -d "{cand_path}" ] && echo "YES"')
+            exists = "YES" in (res.stdout or "")
+        else:
+            exists = pathlib.Path(cand_path).is_dir()
+        ui["dirs"][sys_id].set(cand_path)
+        status = "Verified existing folder" if exists else "Path populated (will be created on first sync)"
+        messagebox.showinfo("Destination Auto-Detected", f"{status}:\n{cand_path}")
 
     def _autodetect_sources(self):
         base = filedialog.askdirectory(title="Select Base Source ROMs Folder")
@@ -1319,6 +1842,8 @@ class RomSyncStudioApp(tk.Tk):
             self.cfg_mgr.cfg[sec]["ssh_key"] = ui["key"].get().strip()
             for s, fv in ui["fmts"].items():
                 self.cfg_mgr.cfg[sec][f"fmt.{s}"] = fv.get()
+            for s, dv in ui["dirs"].items():
+                self.cfg_mgr.cfg[sec][f"dir.{s}"] = dv.get().strip()
             for k, edv in ui["extras"].items():
                 self.cfg_mgr.cfg[sec][f"extra.{k}"] = edv.get().strip()
         self.cfg_mgr.save(backup_reason="destinations_updated")
@@ -1396,7 +1921,7 @@ class RomSyncStudioApp(tk.Tk):
 
                 self._lib_log(f"[SCAN] {sys_id}: checking {len(candidates)} local item(s) against {t_key.upper()}...")
                 mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
-                dst_sys_dir = f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
+                dst_sys_dir = t_cfg.get(f"dir.{sys_id}", "").strip() or f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
                 inv = scan_destination_inventory(t_cfg, dst_sys_dir)
                 brand_new, _dupes, upgrades = classify_transfers(candidates, inv)
                 if brand_new or upgrades:
@@ -1477,6 +2002,24 @@ class RomSyncStudioApp(tk.Tk):
         finally:
             self.after(0, lambda: self.btn_lib_scan.config(state="normal"))
 
+
+    def _run_ezflash_cheat_convert(self):
+        cht_p = pathlib.Path(self.ez_cht_v.get().strip()) if self.ez_cht_v.get().strip() else None
+        rom_p = pathlib.Path(self.ez_rom_v.get().strip()) if self.ez_rom_v.get().strip() else None
+        sd_str = self.ez_sd_v.get().strip() or self.cfg_mgr.cfg["Target_ezflashomega"].get("base_roms_path", "").strip()
+        if not cht_p or not cht_p.is_file():
+            messagebox.showwarning("Missing Cheat File", "Select a source .cht file first.")
+            return
+        if not sd_str:
+            messagebox.showwarning("Missing SD Root", "Select your EZ-Flash Omega SD card root folder first.")
+            return
+        sd_p = pathlib.Path(sd_str)
+        out = convert_and_stage_ezflash_cheat(cht_p, sd_p, gba_rom_path=rom_p, cheat_lib_dir=(sd_p / "CHEAT"), log_fn=self.log)
+        if out:
+            messagebox.showinfo("Cheat Installed", f"Converted and saved EZ-Flash Omega cheat to:\n{out}")
+        else:
+            messagebox.showerror("Failed", "Could not convert cheat file.")
+
     def _run_bios_audit(self):
         t_key = self.bios_target_v.get()
         sec = f"Target_{t_key}"
@@ -1519,15 +2062,35 @@ class RomSyncStudioApp(tk.Tk):
             return
         self.cfg_mgr.cfg["General"]["active_targets"] = ",".join(targets)
         self.cfg_mgr.cfg["General"]["concurrency"] = self.conc_var.get()
+        self.cfg_mgr.cfg["General"]["readme_action"] = self.readme_act_var.get().split()[0]
         self.cfg_mgr.increment_run_and_maybe_backup()
         self.start_btn.config(state="disabled")
         threading.Thread(target=self._run_worker, args=(targets, systems), daemon=True).start()
 
     def _run_worker(self, targets: list[str], systems: list[str]):
-        stage_root = pathlib.Path(tempfile.mkdtemp(prefix="romsync_stage_"))
+        run_stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        log_path = LOG_DIR / f"RomSyncStudio_run_{run_stamp}.log"
+        with self._log_lock:
+            self.log_lines.clear()
+            self._active_log_fh = open(log_path, "w", encoding="utf-8", buffering=1)
+        stage_root = pathlib.Path(tempfile.mkdtemp(prefix="rss_"))
         all_errors = []
+        self.log("=" * 75)
+        self.log(f"RUN STARTED | Targets: {', '.join(targets)} | Systems: {len(systems)}")
+        self.log(f"Master verbose log: {log_path}")
+        self.log("=" * 75)
         try:
-            tasks = [(t, s, self.cfg_mgr.cfg[f"Target_{t}"].get(f"fmt.{s}", SYSTEM_CATALOG[s]["default_fmt"])) for t in targets for s in systems]
+            tasks = []
+            for t in targets:
+                p_meta = TARGET_PRESETS[t].get(self.cfg_mgr.cfg[f"Target_{t}"].get("preset", ""), {})
+                allowed = p_meta.get("allowed_systems")
+                for s in systems:
+                    if allowed and s not in allowed:
+                        self.log(f"[SKIP] {t.upper()}: '{s}' not supported on this device")
+                        continue
+                    default_ez = {"gba": ".gba", "gb": ".gb", "gbc": ".gbc", "nes": ".nes"}.get(s, SYSTEM_CATALOG[s]["default_fmt"])
+                    fmt_val = default_ez if t == "ezflashomega" else self.cfg_mgr.cfg[f"Target_{t}"].get(f"fmt.{s}", SYSTEM_CATALOG[s]["default_fmt"])
+                    tasks.append((t, s, fmt_val))
             self._set_progress(0, f"Starting {len(tasks)} job(s)...")
             results, consumed_sources, conv_errors = run_parallel_conversions(tasks, self.cfg_mgr, stage_root, self.log, status_cb=self._set_progress)
             all_errors.extend(conv_errors)
@@ -1546,7 +2109,9 @@ class RomSyncStudioApp(tk.Tk):
                     if SYSTEM_CATALOG[sys_id].get("m3u"):
                         staged = build_m3u_sets(staged, stage_root / t_key / sys_id, preset_meta["m3u_style"])
                     mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
-                    dst_sys_dir = f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
+                    if preset_meta.get("folder_case") == "upper":
+                        mapped_sys = mapped_sys.upper()
+                    dst_sys_dir = t_cfg.get(f"dir.{sys_id}", "").strip() or f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
                     inv = scan_destination_inventory(t_cfg, dst_sys_dir)
                     brand_new, dupes, upgrades = classify_transfers(staged, inv)
                     dupe_act, del_old = ("skip", False)
@@ -1570,7 +2135,81 @@ class RomSyncStudioApp(tk.Tk):
                     if del_old and upgrades:
                         old_rels = [r for _, rlist in upgrades for r in rlist]
                         delete_remote_old_files(t_cfg, dst_sys_dir, old_rels)
+                    all_errors.extend(sync_system_extra_paths(sys_id, t_key, self.cfg_mgr, t_cfg, pacing, self.log))
                     time.sleep(pacing["batch_pause_s"])
+
+            collected_readmes: dict[str, list[pathlib.Path]] = {}
+            for t_key in targets:
+                for sys_id in systems:
+                    r_dir = stage_root / t_key / sys_id / "_readmes"
+                    if r_dir.is_dir():
+                        for rf in sorted(r_dir.iterdir()):
+                            if rf.is_file():
+                                existing_names = {x.name for x in collected_readmes.get(sys_id, [])}
+                                if rf.name not in existing_names:
+                                    collected_readmes.setdefault(sys_id, []).append(rf)
+
+            if collected_readmes:
+                r_mode = self.cfg_mgr.cfg["General"].get("readme_action", "ask").strip().lower()
+                if r_mode == "ask":
+                    ev_r = threading.Event()
+                    r_ans = {"mode": "delete"}
+                    def ask_readmes():
+                        total_r = sum(len(v) for v in collected_readmes.values())
+                        preview = "\n".join(f"  • [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
+                        dlg = tk.Toplevel(self)
+                        dlg.title(f"Readmes & Documentation Found ({total_r} file(s))")
+                        dlg.geometry("560x340")
+                        dlg.transient(self)
+                        dlg.grab_set()
+                        ttk.Label(dlg, text="Save legitimate readmes/manuals into a 'readme' folder or delete them?", font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=10, pady=(8, 4))
+                        tb = tk.Text(dlg, height=10, wrap="word")
+                        tb.pack(fill="both", expand=True, padx=10, pady=4)
+                        tb.insert("end", preview)
+                        tb.config(state="disabled")
+                        mv = tk.StringVar(value="both")
+                        for val, lbl in [
+                            ("both", "Save to BOTH Source & Destination /readme/"),
+                            ("source", "Save to Source /readme/ only"),
+                            ("dest", "Save to Destination /readme/ only"),
+                            ("delete", "Delete all readmes"),
+                        ]:
+                            ttk.Radiobutton(dlg, text=lbl, variable=mv, value=val).pack(anchor="w", padx=14, pady=1)
+                        ttk.Button(dlg, text="Confirm", command=lambda: (r_ans.update({"mode": mv.get()}), dlg.destroy())).pack(pady=8)
+                        self.wait_window(dlg)
+                        ev_r.set()
+                    self.after(0, ask_readmes)
+                    ev_r.wait()
+                    r_mode = r_ans["mode"]
+
+                if r_mode in {"source", "both"}:
+                    for sys_id, rfiles in collected_readmes.items():
+                        src_s = self.cfg_mgr.cfg["Sources"].get(sys_id, "").strip()
+                        if src_s:
+                            sp = pathlib.Path(src_s)
+                            sys_root = sp.parent if sp.name.lower() == "new" else sp
+                            dst_readme_dir = sys_root / "readme"
+                            dst_readme_dir.mkdir(parents=True, exist_ok=True)
+                            for rf in rfiles:
+                                shutil.copy2(rf, dst_readme_dir / rf.name)
+                            self.log(f"[READMES] Saved {len(rfiles)} doc(s) to {dst_readme_dir}")
+
+                if r_mode in {"dest", "both"}:
+                    for t_key in targets:
+                        t_cfg = dict(self.cfg_mgr.cfg[f"Target_{t_key}"])
+                        preset_meta = TARGET_PRESETS[t_key].get(t_cfg.get("preset", ""), {"aliases": {}})
+                        med = detect_storage_medium(t_cfg.get("base_roms_path", ""), t_cfg.get("mode", "Local/SMB")) if t_cfg.get("medium") == "Auto" else t_cfg.get("medium", "External HDD")
+                        pacing = MEDIUM_PACING[med]
+                        for sys_id, rfiles in collected_readmes.items():
+                            mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
+                            dst_sys_dir = t_cfg.get(f"dir.{sys_id}", "").strip() or f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
+                            dst_readme_dir = f"{dst_sys_dir.rstrip('/\\')}/readme"
+                            for rf in rfiles:
+                                transfer_item(t_cfg, rf, dst_readme_dir, pacing)
+                            self.log(f"[READMES] Transferred {len(rfiles)} doc(s) to {t_key.upper()}:{dst_readme_dir}")
+
+                if r_mode == "delete":
+                    self.log("[READMES] Discarded extracted readmes per user setting.")
 
             if consumed_sources and not all_errors:
                 self._set_progress(100, f"Cleanup: moving {len(consumed_sources)} source item(s) to Trash...")
@@ -1579,10 +2218,17 @@ class RomSyncStudioApp(tk.Tk):
                 self.log(f"[CLEANUP] Moved {len(consumed_sources)} processed source item(s) to Trash/Recycle Bin.")
         finally:
             shutil.rmtree(stage_root, ignore_errors=True)
-            log_path = APP_DIR / f"RomSyncStudio_run_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
-            log_path.write_text("\n".join(self.log_lines) + "\n", encoding="utf-8")
-            self._set_progress(100, "Complete — all tasks finished.")
-            self.log(f"Run complete. Log saved to: {log_path}")
+            self.log("=" * 75)
+            self.log(f"RUN SUMMARY: {len(all_errors)} error(s) recorded")
+            for err in all_errors:
+                self.log(f"  [FAILED] {err}")
+            self.log(f"Master log saved to: {log_path}")
+            self.log("=" * 75)
+            self._set_progress(100, f"Complete — {len(all_errors)} error(s).")
+            with self._log_lock:
+                if self._active_log_fh:
+                    self._active_log_fh.close()
+                    self._active_log_fh = None
             if all_errors:
                 send_error_toast("RomSyncStudio - Errors Occurred", f"{len(all_errors)} item(s) failed. Check {log_path.name}.")
             self.after(0, lambda: self.start_btn.config(state="normal"))

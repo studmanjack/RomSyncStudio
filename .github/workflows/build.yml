@@ -3,69 +3,47 @@ name: Build Cross-Platform Binaries
 on:
   push:
     branches: [ main ]
-    paths-ignore:
-      - '**.md'
-      - '**.html'
-      - 'screenshots/**'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  prepare-release:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Fetch repository archive
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api repos/studmanjack/RomSyncStudio/tarball/main > repo.tar.gz
-          tar -xzf repo.tar.gz --strip-components=1
-
-      - name: Create or update Latest Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view latest -R studmanjack/RomSyncStudio || gh release create latest -R studmanjack/RomSyncStudio --target main \
-            --title "RomSyncStudio (Latest Build)" \
-            --notes "Standalone cross-platform builds for Windows, Linux, and macOS (x86_64 & ARM64), plus SHA-256 checksums and User Guide."
-          gh release upload latest RomSyncStudio.py USER_GUIDE.md USER_GUIDE.html -R studmanjack/RomSyncStudio --clobber
-
   build:
-    needs: prepare-release
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             name: RomSyncStudio-Windows-x64
+            ext: .exe
+            sep: ";"
           - os: ubuntu-latest
             name: RomSyncStudio-Linux-x64
+            ext: ""
+            sep: ":"
           - os: ubuntu-24.04-arm
             name: RomSyncStudio-Linux-ARM64
-          - os: macos-15
+            ext: ""
+            sep: ":"
+          - os: macos-latest
             name: RomSyncStudio-macOS-ARM64
+            ext: ""
+            sep: ":"
+          - os: macos-15-intel
+            name: RomSyncStudio-macOS-Intel
+            ext: ""
+            sep: ":"
 
     runs-on: ${{ matrix.os }}
 
     steps:
-      - name: Fetch repository archive
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api repos/studmanjack/RomSyncStudio/tarball/main > repo.tar.gz
-          tar -xzf repo.tar.gz --strip-components=1
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Linux tkinter
+      - name: Install Linux tkinter if needed
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y python3-tk
 
@@ -73,25 +51,9 @@ jobs:
         run: pip install pyinstaller
 
       - name: Compile standalone binary
-        run: pyinstaller --onefile --windowed --name ${{ matrix.name }} RomSyncStudio.py
+        run: pyinstaller --onefile --windowed --name ${{ matrix.name }} --add-data "tools/GameID2cht.bin${{ matrix.sep }}tools" RomSyncStudio.py
 
-      - name: Generate SHA-256 checksum
-        shell: python
-        run: |
-          import glob, hashlib, pathlib
-          for f in glob.glob("dist/*"):
-              p = pathlib.Path(f)
-              if p.is_file():
-                  h = hashlib.sha256(p.read_bytes()).hexdigest()
-                  pathlib.Path(f"{f}.sha256").write_text(f"{h}  {p.name}\n")
-
-      - name: Publish binary to GitHub Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload latest dist/${{ matrix.name }}* -R studmanjack/RomSyncStudio --clobber
-
-      - name: Upload workflow artifact
+      - name: Upload compiled binary
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
