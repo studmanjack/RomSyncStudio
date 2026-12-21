@@ -26,7 +26,7 @@ jobs:
             name: RomSyncStudio-Linux-ARM64
             ext: ""
             sep: ":"
-          - os: macos-latest
+          - os: macos-14
             name: RomSyncStudio-macOS-ARM64
             ext: ""
             sep: ":"
@@ -63,28 +63,19 @@ jobs:
       - name: Compile standalone binary
         run: pyinstaller --onefile --windowed --name ${{ matrix.name }} --add-data "tools/GameID2cht.bin${{ matrix.sep }}tools" RomSyncStudio.py
 
-      - name: Upload compiled binary
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.name }}
-          path: dist/${{ matrix.name }}*
+      - name: Generate SHA-256 checksum
+        shell: bash
+        run: |
+          cd dist
+          sha256sum ${{ matrix.name }}${{ matrix.ext }} > ${{ matrix.name }}${{ matrix.ext }}.sha256
 
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-
-      - name: Publish binaries to latest release
+      - name: Publish binary to latest release immediately
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Latest Build (Auto-Updated)
+          name: RomSyncStudio (Latest Build)
           prerelease: false
           make_latest: true
-          files: artifacts/*
-
+          files: |
+            dist/${{ matrix.name }}${{ matrix.ext }}
+            dist/${{ matrix.name }}${{ matrix.ext }}.sha256
