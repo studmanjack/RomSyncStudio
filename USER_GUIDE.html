@@ -2,31 +2,44 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>RomSyncStudio User Guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RomSyncStudio ? User Guide</title>
 <style>
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2328; background: #ffffff; }
-h1, h2, h3 { border-bottom: 1px solid #d0d7de; padding-bottom: 0.3em; margin-top: 1.5em; }
-code { background: #f6f8fa; padding: 0.15em 0.35em; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9em; }
-pre { background: #f6f8fa; padding: 1em; border-radius: 6px; overflow-x: auto; }
-pre code { background: none; padding: 0; }
-li { margin: 0.35em 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2328; background: #ffffff; }
+  h1, h2, h3, h4 { margin-top: 1.5em; color: #0969da; }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: 0.3em; }
+  h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 0.25em; }
+  code { background: #f6f8fa; padding: 0.15em 0.4em; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.92em; }
+  pre { background: #f6f8fa; padding: 1em; border-radius: 6px; overflow-x: auto; border: 1px solid #d0d7de; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #d0d7de; padding: 0.5em 0.75em; text-align: left; }
+  th { background: #f6f8fa; }
+  hr { border: 0; border-top: 1px solid #d0d7de; margin: 2em 0; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    h1, h2, h3, h4 { color: #58a6ff; }
+    h1, h2, hr { border-color: #30363d; }
+    code, pre, th { background: #161b22; border-color: #30363d; }
+    td { border-color: #30363d; }
+  }
 </style>
 </head>
 <body>
 <p>﻿# RomSyncStudio — Complete User Guide &amp; Reference Manual</p>
 <h2>Table of Contents</h2>
 <ol>
-<li>[Overview &amp; Supported Platforms](#1-overview--supported-platforms)</li>
-<li>[Folder Structure &amp; First-Run Files](#2-folder-structure--first-run-files)</li>
-<li>[External Converter Tools Setup](#3-external-converter-tools-setup)</li>
-<li>[Step-by-Step Configuration](#4-step-by-step-configuration)</li>
-<li>[Running Conversions &amp; Multi-Target Sync](#5-running-conversions--multi-target-sync)</li>
-<li>[System-Specific Notes &amp; Best Practices](#6-system-specific-notes--best-practices)</li>
-<li>[BIOS Audit &amp; Logs](#7-bios-audit--logs)</li>
-<li>[Manual Configuration (.txt) &amp; Backups](#8-manual-configuration-txt--backups)</li>
-<li>[Troubleshooting](#9-troubleshooting)</li>
+<li><a href="#1-overview--supported-platforms">Overview &amp; Supported Platforms</a></li>
+<li><a href="#2-folder-structure--first-run-files">Folder Structure &amp; First-Run Files</a></li>
+<li><a href="#3-external-converter-tools-setup">External Converter Tools Setup</a></li>
+<li><a href="#4-step-by-step-configuration">Step-by-Step Configuration</a></li>
+<li><a href="#5-running-conversions--multi-target-sync">Running Conversions &amp; Multi-Target Sync</a></li>
+<li><a href="#6-system-specific-notes--best-practices">System-Specific Notes &amp; Best Practices</a></li>
+<li><a href="#7-bios-audit--logs">BIOS Audit &amp; Logs</a></li>
+<li><a href="#8-manual-configuration-txt--backups">Manual Configuration (.txt) &amp; Backups</a></li>
+<li><a href="#9-troubleshooting">Troubleshooting</a></li>
 </ol>
-<p>---</p>
+<hr>
 <h2>1. Overview &amp; Supported Platforms</h2>
 <p><strong>RomSyncStudio</strong> is a portable batch ROM converter, deduplicator, and multi-target sync tool built for <strong>Windows, Linux, and macOS</strong> (<code>x86_64</code> and <code>ARM64</code>). It converts incoming archives and disc images into emulator-ready formats and transfers them safely to <strong>Batocera</strong>, <strong>Raspberry Pi</strong> (Batocera / RetroPie / Recalbox), <strong>Bazzite</strong> (EmuDeck / RetroDECK), and <strong>EZ-Flash Omega / Definitive Edition</strong>.</p>
 <h2>2. Folder Structure &amp; First-Run Files</h2>
@@ -35,7 +48,7 @@ li { margin: 0.35em 0; }
 <li><strong><code>tools/</code></strong>: Folder for external CLI converter binaries (<code>chdman</code>, <code>7z</code>, <code>DolphinTool</code>, etc.).</li>
 <li><strong><code>rom_sync_config.txt</code></strong>: Human-readable INI/TXT configuration file (auto-created on first run).</li>
 <li><strong><code>config_backups/</code></strong>: Timestamped config backups created on initial setup, ROM path updates, and every 5th run.</li>
-<li><strong><code>RomSyncStudio_run_*.txt</code></strong>: Detailed execution log written beside the program after each run.</li>
+<li>*<em><code>RomSyncStudio_run_</em>.txt</code>**: Detailed execution log written beside the program after each run.</li>
 </ul>
 <h2>3. External Converter Tools Setup</h2>
 <p>Windows users can download <strong><code>RomSyncStudio-Windows-x64-Tools.zip</code></strong> from the GitHub Releases page and extract its <code>tools/</code> folder directly next to <code>RomSyncStudio-Windows-x64.exe</code> (or place native binaries inside <code>tools/</code> / your system <code>PATH</code>), then open <strong>3. Converters</strong> and click <strong>Rescan Tools</strong>:</p>
@@ -98,5 +111,19 @@ li { margin: 0.35em 0; }
 <li><strong>Manual Check:</strong> Click <strong>About → Check for Updates Now</strong> to compare your embedded build commit against <code>main</code> immediately.</li>
 <li><strong>One-Click Install &amp; Restart:</strong> When an update is available, RomSyncStudio downloads the matching standalone binary for your OS/architecture (or <code>RomSyncStudio.py</code> if running from source), creates a <code>.bak</code> backup of your current file, swaps in the new build, and restarts automatically.</li>
 </ol>
+<hr>
+<h2>Automatic Cheat Detection, Merging &amp; Renaming (<code>.pnach</code> &amp; <code>.cht</code>)</h2>
+<p>RomSyncStudio handles cheat files both <strong>automatically during standard sync runs</strong> and <strong>on demand</strong> in the <strong>BIOS &amp; Library Sync</strong> tab:</p>
+<h3>1. Automatic Cheat Processing During Sync Runs</h3>
+<ul>
+<li><strong>PlayStation 2 (<code>.pnach</code>):</strong> Any <code>.pnach</code> file found inside an incoming <code>ps2</code> archive (either bundled with a disc image or inside a cheat-only archive) is automatically extracted, normalized to <code>&lt;CRC&gt;.pnach</code> (or <code>&lt;SERIAL&gt;_&lt;CRC&gt;.pnach</code>), deduplicated, and installed into <code>cheats/ps2/</code> on every active destination.</li>
+<li><strong>GBA on EZ-Flash Omega (<code>.cht</code>):</strong> Incoming <code>.cht</code> files (loose or inside archives) are converted to ASCII with Windows <code>CRLF</code> line endings, matched against the <code>.gba</code> ROM&#x27;s 4-character Game Code, and installed to <code>CHEAT/eng/&lt;0001-2819&gt;.cht</code> (or <code>CHEAT/&lt;ROM_stem&gt;.cht</code> for homebrew/hacks).</li>
+<li><strong>RetroArch Systems (<code>.cht</code>):</strong> Incoming <code>.cht</code> files on Batocera, Raspberry Pi, and Bazzite targets are automatically renamed to <code>&lt;ROM_stem&gt;.cht</code> and installed into <code>&lt;share&gt;/cheats/&lt;system&gt;/</code>.</li>
+</ul>
+<h3>2. Batch PCSX2 &amp; EZ-Flash Cheat Installers (<code>BIOS &amp; Library Sync</code> Tab)</h3>
+<ul>
+<li><strong>PCSX2 Cheat Merger, Renamer &amp; Installer:</strong> Point to a single <code>.pnach</code> file or an entire multi-pack cheat directory (e.g., <code>D:\CHEATS</code>). RomSyncStudio unifies <code>SERIAL_CRC.pnach</code> and <code>CRC.pnach</code> files by CRC, removes duplicate <code>patch=</code> memory entries, labels <code>[Widescreen]</code> and <code>[No-Interlace]</code> sections, and installs the clean files directly to <code>cheats/ps2/</code>.</li>
+<li><strong>EZ-Flash Omega Cheat Converter &amp; Renamer:</strong> Select any <code>.cht</code> file, its matching <code>.gba</code> ROM, and your EZ-Flash SD root to convert and install the cheat file automatically.</li>
+</ul>
 </body>
 </html>
