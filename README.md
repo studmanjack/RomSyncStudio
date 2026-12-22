@@ -10,6 +10,9 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 
 - **Live Stage & Per-Disc Progress Bar:** Displays active systems, current task stage (`extracting`, `compressing`, `verifying`, `transferring`), and real-time completion percentages streamed from `chdman` and `DolphinTool`, plus a startup toast notification if converters are missing.
 - **CD/DVD Archive-Only Processing & `NEW` Subfolders:** Standard conversion processes only incoming `.zip`/`.7z`/`.rar` archives in root CD/DVD folders (never touching existing `.chd`/`.rvz`/`.m3u` libraries) and offers to create `NEW` subfolders for cartridge and home computer systems.
+- **Automatic Cheat Detection, Renaming & Merging (`.pnach` & `.cht`):**
+  - **During Sync Runs:** Automatically extracts, normalizes, renames, and installs `.pnach` (PCSX2 `<CRC>.pnach`) and `.cht` (RetroArch `<ROM_stem>.cht` & EZ-Flash Omega `CHEAT/eng/<0001-2819>.cht`) files found loose or bundled inside ROM/cheat archives.
+  - **Batch Cheat Tools (`BIOS & Library Sync` tab):** Built-in **PCSX2 Cheat Merger, Renamer & Installer** (merges multi-collection `.pnach` folders, deduplicates `patch=` lines, preserves `[Widescreen]`/`[No-Interlace]` headers, and installs to `cheats/ps2/`) alongside the **EZ-Flash Omega Cheat Converter & Renamer**.
 - **BIOS & Full Library Sync Tab:** Compares all local base ROM folders against a target destination to transfer missing games and newer translation/hack versions without disturbing existing libraries.
 
 - **Multi-Target Simultaneous Sync:** Convert and deploy a single source library to **Batocera**, **Raspberry Pi**, **Bazzite**, and **EZ-Flash Omega** in one pass, with per-system output format radio buttons tailored independently for each target device.
