@@ -421,6 +421,78 @@ def lookup_ezflash_index_id(game_code: str, cheat_root: pathlib.Path | None = No
         return ""
     return load_ezflash_game_index(cheat_root).get(code, "")
 
+
+def install_staged_cht_files(
+    sys_id: str,
+    mapped_sys: str,
+    t_key: str,
+    t_cfg: dict,
+    cht_stage: pathlib.Path,
+    staged_roms: list[pathlib.Path],
+    pacing: dict,
+    log_fn=None,
+) -> int:
+    if not cht_stage.is_dir():
+        return 0
+    cht_files = [f for f in sorted(cht_stage.iterdir()) if f.is_file() and f.suffix.lower() == ".cht"]
+    if not cht_files:
+        return 0
+
+    base_roms = t_cfg.get("base_roms_path", "").strip()
+    if not base_roms:
+        return 0
+
+    installed = 0
+    # EZ-Flash Omega: convert to ASCII/CRLF and rename to CHEAT/eng/<0001-2819>.cht or CHEAT/<ROM_stem>.cht
+    if t_key == "ezflashomega" and sys_id == "gba":
+        sd_root = pathlib.Path(base_roms)
+        if sd_root.name.upper() in {"GBA", "GB", "NES"}:
+            sd_root = sd_root.parent
+        gba_roms = [r for r in staged_roms if r.suffix.lower() == ".gba"]
+        for cf in cht_files:
+            matched_rom = None
+            if len(gba_roms) == 1:
+                matched_rom = gba_roms[0]
+            else:
+                nk_c = normalize_title(cf.stem.split("__")[-1])
+                matched_rom = next((r for r in gba_roms if normalize_title(r.stem) == nk_c), None)
+            if convert_and_stage_ezflash_cheat(cf, sd_root, gba_rom_path=matched_rom, cheat_lib_dir=(sd_root / "CHEAT"), log_fn=log_fn):
+                installed += 1
+        return installed
+
+    # RetroArch systems (Batocera, Raspberry Pi, Bazzite): rename to <ROM_stem>.cht & copy to cheats/<mapped_sys>/
+    tmp_ra = pathlib.Path(tempfile.mkdtemp(prefix=f"rss_cht_{sys_id}_"))
+    try:
+        to_send: list[pathlib.Path] = []
+        for cf in cht_files:
+            raw_stem = cf.stem.split("__")[-1]
+            target_name = f"{raw_stem}.cht"
+            if len(staged_roms) == 1 and staged_roms[0].is_file():
+                target_name = f"{staged_roms[0].stem}.cht"
+            else:
+                nk_c = normalize_title(raw_stem)
+                m_rom = next((r for r in staged_roms if r.is_file() and normalize_title(r.stem) == nk_c), None)
+                if m_rom:
+                    target_name = f"{m_rom.stem}.cht"
+            out_c = tmp_ra / target_name
+            shutil.copy2(cf, out_c)
+            to_send.append(out_c)
+
+        if t_cfg.get("mode") == "SSH/SCP":
+            parent_share = str(pathlib.PurePosixPath(base_roms).parent)
+            dst_cht_dir = f"{parent_share}/cheats/{mapped_sys}"
+        else:
+            dst_cht_dir = str(pathlib.Path(base_roms).parent / "cheats" / mapped_sys)
+
+        for item_c in to_send:
+            if transfer_item(t_cfg, item_c, dst_cht_dir, pacing):
+                installed += 1
+        if installed and log_fn:
+            log_fn(f"[{sys_id.upper()} CHEATS] Installed {installed} .cht file(s) -> {t_key.upper()}:{dst_cht_dir}")
+        return installed
+    finally:
+        shutil.rmtree(tmp_ra, ignore_errors=True)
+
 def convert_and_stage_ezflash_cheat(
     src_cht: pathlib.Path,
     sd_root: pathlib.Path,
@@ -467,6 +539,147 @@ def convert_and_stage_ezflash_cheat(
     if log_fn:
         log_fn(f"[EZ-FLASH CHEAT] Converted & renamed {src_cht.name} -> {out_cht} (Code={game_code or 'custom'}, ID={idx_id or 'filename-match'})")
     return out_cht
+
+
+RE_PNACH_NAME = re.compile(r"^(?:([A-Za-z]{4}-\d{5})_)?([0-9A-Fa-f]{7,8})$")
+RE_PNACH_PATCH = re.compile(r"^patch\s*=\s*([^,]+),([^,]+),([0-9A-Fa-f]+),([^,]+),([0-9A-Fa-f]+)", re.IGNORECASE)
+
+def convert_and_stage_pcsx2_cheats(
+    src_path: pathlib.Path,
+    t_cfg: dict,
+    naming_style: str = "crc_only",
+    include_ws_ni: bool = True,
+    log_fn=None,
+) -> tuple[int, int]:
+    """Normalizes, merges, deduplicates, and renames PCSX2 .pnach cheat files into <CRC>.pnach or <SERIAL>_<CRC>.pnach
+    and installs them into the target's cheats/ps2 directory."""
+    if not src_path.exists():
+        return 0, 0
+
+    candidates = [src_path] if src_path.is_file() else sorted(src_path.rglob("*.pnach"))
+    files_by_crc: dict[str, list[tuple[str | None, str, pathlib.Path]]] = {}
+    serial_for_crc: dict[str, str] = {}
+
+    for f in candidates:
+        if not f.is_file() or f.parent.name == "Merged_PCSX2_Cheats":
+            continue
+        parent_low = f.parent.name.lower()
+        cat = "Widescreen" if "ws" in parent_low else ("No-Interlace" if "ni" in parent_low else "Cheats")
+        if not include_ws_ni and cat != "Cheats":
+            continue
+        m = RE_PNACH_NAME.match(f.stem)
+        serial, crc = None, None
+        if m:
+            serial, crc = m.group(1), m.group(2).upper().zfill(8)
+        else:
+            raw_head = f.read_text(encoding="utf-8", errors="ignore")[:1024]
+            mc = re.search(r"\bCRC\s*[:=]\s*(?:0x)?([0-9A-Fa-f]{8})\b", raw_head, re.IGNORECASE)
+            ms = re.search(r"\b([A-Za-z]{4}-\d{5})\b", f.stem + " " + raw_head)
+            if mc:
+                crc = mc.group(1).upper()
+                serial = ms.group(1).upper() if ms else None
+        if not crc:
+            continue
+        if serial:
+            serial_for_crc[crc] = serial.upper()
+        files_by_crc.setdefault(crc, []).append((serial, cat, f))
+
+    if not files_by_crc:
+        return 0, 0
+
+    tmp_stage = pathlib.Path(tempfile.mkdtemp(prefix="rss_pcsx2_cheats_"))
+    merged_files: list[pathlib.Path] = []
+    deduped_codes = 0
+    try:
+        for crc, entries in sorted(files_by_crc.items()):
+            serial = serial_for_crc.get(crc)
+            out_name = f"{serial}_{crc}.pnach" if (naming_style == "serial_crc" and serial) else f"{crc}.pnach"
+            gametitle_line = None
+            sections: dict[str, list[str]] = {}
+            seen_patches: set[tuple[str, str, str, str]] = set()
+            seen_comments: dict[str, set[str]] = {}
+
+            for _, cat, path in entries:
+                cur_sec = f"[{cat}]"
+                pending_comment = None
+                lines = []
+                for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+                    try:
+                        lines = path.read_text(encoding=enc).splitlines()
+                        break
+                    except Exception:
+                        pass
+                for raw in lines:
+                    ln = raw.strip()
+                    if not ln:
+                        continue
+                    if ln.lower().startswith("gametitle="):
+                        if not gametitle_line:
+                            gametitle_line = ln
+                        continue
+                    if ln.startswith("[") and ln.endswith("]"):
+                        st = ln[1:-1].strip()
+                        cur_sec = f"[{cat} - {st}]" if (cat != "Cheats" and cat.lower() not in st.lower()) else f"[{st}]"
+                        pending_comment = None
+                        continue
+                    if ln.startswith("//") or ln.startswith(";"):
+                        pending_comment = ln
+                        continue
+                    pm = RE_PNACH_PATCH.match(ln)
+                    if pm:
+                        sig = (
+                            pm.group(2).strip().upper(),
+                            pm.group(3).strip().upper().zfill(8),
+                            pm.group(4).strip().lower(),
+                            pm.group(5).strip().upper(),
+                        )
+                        if sig in seen_patches:
+                            deduped_codes += 1
+                            continue
+                        seen_patches.add(sig)
+                        if pending_comment and pending_comment not in seen_comments.setdefault(cur_sec, set()):
+                            sections.setdefault(cur_sec, []).append(pending_comment)
+                            seen_comments[cur_sec].add(pending_comment)
+                        pending_comment = None
+                        sections.setdefault(cur_sec, []).append(ln)
+
+            if not sections:
+                continue
+            out_lines = ([gametitle_line, ""] if gametitle_line else [])
+            for sh, sl in sections.items():
+                out_lines.append(sh)
+                out_lines.extend(sl)
+                out_lines.append("")
+            out_f = tmp_stage / out_name
+            out_f.write_text("\n".join(out_lines).rstrip() + "\n", encoding="utf-8")
+            merged_files.append(out_f)
+
+        base_roms = t_cfg.get("base_roms_path", "").strip()
+        if t_cfg.get("mode") == "SSH/SCP":
+            parent_share = str(pathlib.PurePosixPath(base_roms).parent) if base_roms else "/userdata"
+            dst_cheats_dir = f"{parent_share}/cheats/ps2"
+            run_ssh_bash(t_cfg, f'mkdir -p "{dst_cheats_dir}"')
+            tar_cmd = ["tar", "-cf", "-", "-C", str(tmp_stage), "."]
+            ssh_cmd = ["ssh", "-p", t_cfg.get("ssh_port", "22"), "-o", "ConnectTimeout=15", "-o", "BatchMode=yes"]
+            if t_cfg.get("ssh_key"):
+                ssh_cmd.extend(["-i", t_cfg["ssh_key"]])
+            ssh_cmd.extend([f"{t_cfg['ssh_user']}@{t_cfg['ssh_host']}", f'tar -xf - -C "{dst_cheats_dir}"'])
+            p_tar = subprocess.Popen(tar_cmd, stdout=subprocess.PIPE)
+            p_ssh = subprocess.Popen(ssh_cmd, stdin=p_tar.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            p_tar.stdout.close()
+            p_ssh.communicate()
+        else:
+            bp = pathlib.Path(base_roms)
+            dst_dir = bp.parent / "cheats" / "ps2"
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            for mf in merged_files:
+                shutil.copy2(mf, dst_dir / mf.name)
+
+        if log_fn:
+            log_fn(f"[PCSX2 CHEATS] Processed & renamed {len(merged_files)} .pnach file(s) ({deduped_codes} duplicate codes removed)")
+        return len(merged_files), deduped_codes
+    finally:
+        shutil.rmtree(tmp_stage, ignore_errors=True)
 
 def build_tool_cmd(tools: dict, key: str, args: list[str]) -> list[str]:
     bin_path = tools.get(key, "")
@@ -908,6 +1121,12 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 move_to_trash(item)
                 log_fn(f"[JUNK REMOVED] {sys_id}: deleted pack-in file {item.name}")
                 continue
+            if item.is_file() and item.suffix.lower() == ".cht":
+                cht_bucket = stage_dir / "_cht"
+                cht_bucket.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(item, cht_bucket / item.name)
+                consumed_sources.append(item)
+                continue
             if item.is_file() and (item.suffix.lower() in DOC_EXTS or is_text_readme_md(item, sys_id)):
                 readme_bucket = stage_dir / "_readmes"
                 readme_bucket.mkdir(parents=True, exist_ok=True)
@@ -933,11 +1152,33 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                         shutil.copy2(ef, dest_doc)
                         ef.unlink(missing_ok=True)
                         continue
+                    if ef.suffix.lower() == ".cht":
+                        cht_bucket = stage_dir / "_cht"
+                        cht_bucket.mkdir(parents=True, exist_ok=True)
+                        dest_c = cht_bucket / (f"{item.stem}__{ef.name}" if (cht_bucket / ef.name).exists() else ef.name)
+                        shutil.copy2(ef, dest_c)
+                        ef.unlink(missing_ok=True)
+                        continue
+                    if sys_id == "ps2" and ef.suffix.lower() == ".pnach":
+                        pnach_bucket = stage_dir / "_pnach"
+                        pnach_bucket.mkdir(parents=True, exist_ok=True)
+                        dest_pn = pnach_bucket / (f"{item.stem}__{ef.name}" if (pnach_bucket / ef.name).exists() else ef.name)
+                        shutil.copy2(ef, dest_pn)
+                        ef.unlink(missing_ok=True)
+                        continue
                     if ef.suffix.lower() in NON_ROM_EXTS:
                         ef.unlink(missing_ok=True)
                         continue
                     rom_candidates.append(ef)
                 if not rom_candidates:
+                    if (stage_dir / "_cht").is_dir() and any((stage_dir / "_cht").iterdir()):
+                        consumed_sources.append(item)
+                        log_fn(f"[{sys_id.upper()} CHEATS] Staged .cht pack from {item.name}")
+                        continue
+                    if sys_id == "ps2" and (stage_dir / "_pnach").is_dir() and any((stage_dir / "_pnach").iterdir()):
+                        consumed_sources.append(item)
+                        log_fn(f"[PCSX2 CHEATS] Staged .pnach pack from {item.name}")
+                        continue
                     errors.append(f"[{sys_id}] No valid ROM/disc files found in {item.name}")
                     continue
                 work_item = rom_candidates[0]
@@ -1612,6 +1853,27 @@ class RomSyncStudioApp(tk.Tk):
         ttk.Button(r_ez3, text="Browse", command=lambda: self.ez_sd_v.set(filedialog.askdirectory() or self.ez_sd_v.get())).pack(side="left", padx=(0, 6))
         ttk.Button(r_ez3, text="Convert & Install Cheat", command=self._run_ezflash_cheat_convert).pack(side="left")
 
+        ps2_lf = ttk.LabelFrame(box, text="PCSX2 Cheat Merger, Renamer & Installer (.pnach -> cheats/ps2/)", padding=8)
+        ps2_lf.pack(fill="x", pady=(8, 0))
+        self.ps2_cheat_src_v = tk.StringVar(value=r"D:\CHEATS" if pathlib.Path(r"D:\CHEATS").is_dir() else "")
+        self.ps2_cheat_dst_v = tk.StringVar(value="batocera")
+        self.ps2_cheat_fmt_v = tk.StringVar(value="crc_only")
+        self.ps2_cheat_ws_v = tk.BooleanVar(value=True)
+
+        r_ps2_1 = ttk.Frame(ps2_lf); r_ps2_1.pack(fill="x", pady=2)
+        ttk.Label(r_ps2_1, text="Cheat Folder/File:", width=18).pack(side="left")
+        ttk.Entry(r_ps2_1, textvariable=self.ps2_cheat_src_v).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(r_ps2_1, text="Folder", command=lambda: self.ps2_cheat_src_v.set(filedialog.askdirectory(title="Select PCSX2 Cheats Folder") or self.ps2_cheat_src_v.get())).pack(side="left", padx=(0, 2))
+        ttk.Button(r_ps2_1, text="File", command=lambda: self.ps2_cheat_src_v.set(filedialog.askopenfilename(title="Select .pnach File", filetypes=[("PCSX2 Cheat", "*.pnach *.txt"), ("All Files", "*.*")]) or self.ps2_cheat_src_v.get())).pack(side="left")
+
+        r_ps2_2 = ttk.Frame(ps2_lf); r_ps2_2.pack(fill="x", pady=2)
+        ttk.Label(r_ps2_2, text="Target & Format:", width=18).pack(side="left")
+        ttk.Combobox(r_ps2_2, textvariable=self.ps2_cheat_dst_v, values=["batocera", "pi", "bazzite"], state="readonly", width=12).pack(side="left", padx=4)
+        ttk.Radiobutton(r_ps2_2, text="<CRC>.pnach (Standard)", variable=self.ps2_cheat_fmt_v, value="crc_only").pack(side="left", padx=6)
+        ttk.Radiobutton(r_ps2_2, text="<SERIAL>_<CRC>.pnach", variable=self.ps2_cheat_fmt_v, value="serial_crc").pack(side="left", padx=6)
+        ttk.Checkbutton(r_ps2_2, text="Include Widescreen/No-Interlace", variable=self.ps2_cheat_ws_v).pack(side="left", padx=6)
+        ttk.Button(r_ps2_2, text="Rename, Merge & Install", command=self._run_pcsx2_cheat_install).pack(side="right")
+
     def _build_about_tab(self):
         box = ttk.Frame(self.tab_about, padding=16)
         box.pack(fill="both", expand=True)
@@ -2160,6 +2422,31 @@ class RomSyncStudioApp(tk.Tk):
         else:
             messagebox.showerror("Failed", "Could not convert cheat file.")
 
+    def _run_pcsx2_cheat_install(self):
+        src_str = self.ps2_cheat_src_v.get().strip()
+        if not src_str or not pathlib.Path(src_str).exists():
+            messagebox.showwarning("Missing Source", "Select a source .pnach file or cheats folder first.")
+            return
+        t_key = self.ps2_cheat_dst_v.get()
+        t_cfg = dict(self.cfg_mgr.cfg[f"Target_{t_key}"])
+        if not t_cfg.get("base_roms_path", "").strip():
+            messagebox.showwarning("Missing Destination", f"Configure Base ROMs Path for {t_key.upper()} in tab '2. Destinations & Formats' first.")
+            return
+        src_p = pathlib.Path(src_str)
+        style = self.ps2_cheat_fmt_v.get()
+        inc_ws = self.ps2_cheat_ws_v.get()
+        def worker():
+            try:
+                cnt, dupes = convert_and_stage_pcsx2_cheats(src_p, t_cfg, naming_style=style, include_ws_ni=inc_ws, log_fn=self.log)
+                self.after(0, lambda: messagebox.showinfo(
+                    "PCSX2 Cheats Installed",
+                    f"Merged, renamed, and installed {cnt} unique game .pnach file(s) to {t_key.upper()} (cheats/ps2/)!\n"
+                    f"Duplicate patch lines removed: {dupes}",
+                ))
+            except Exception as exc:
+                self.after(0, lambda: messagebox.showerror("PCSX2 Cheat Error", f"Failed installing PCSX2 cheats:\n{exc}"))
+        threading.Thread(target=worker, daemon=True).start()
+
     def _run_bios_audit(self):
         t_key = self.bios_target_v.get()
         sec = f"Target_{t_key}"
@@ -2275,6 +2562,15 @@ class RomSyncStudioApp(tk.Tk):
                     if del_old and upgrades:
                         old_rels = [r for _, rlist in upgrades for r in rlist]
                         delete_remote_old_files(t_cfg, dst_sys_dir, old_rels)
+                    if sys_id == "ps2":
+                        pnach_stage = stage_root / t_key / "ps2" / "_pnach"
+                        if pnach_stage.is_dir() and any(pnach_stage.iterdir()):
+                            p_cnt, p_dupes = convert_and_stage_pcsx2_cheats(pnach_stage, t_cfg, naming_style="crc_only", include_ws_ni=True, log_fn=self.log)
+                            if p_cnt:
+                                self.log(f"[PCSX2 CHEATS] Auto-installed {p_cnt} renamed .pnach file(s) to {t_key.upper()} (cheats/ps2/)")
+                    cht_stage = stage_root / t_key / sys_id / "_cht"
+                    if cht_stage.is_dir() and any(cht_stage.iterdir()):
+                        install_staged_cht_files(sys_id, mapped_sys, t_key, t_cfg, cht_stage, staged, pacing, log_fn=self.log)
                     all_errors.extend(sync_system_extra_paths(sys_id, t_key, self.cfg_mgr, t_cfg, pacing, self.log))
                     time.sleep(pacing["batch_pause_s"])
 
