@@ -1412,7 +1412,7 @@ def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigM
                     labels.append(f"{sid} [{st} {sub_pcts[k]:.1f}%]")
                 else:
                     labels.append(f"{sid} [{st}]")
-            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  â€¢ {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
+            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  • {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
         status_cb(overall, txt)
 
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
@@ -1614,7 +1614,7 @@ class RomSyncStudioApp(tk.Tk):
 
         prog_box = ttk.Frame(self.tab_run)
         prog_box.pack(fill="x", padx=8, pady=(0, 4))
-        self.status_var = tk.StringVar(value="Idle â€” ready to process.")
+        self.status_var = tk.StringVar(value="Idle — ready to process.")
         self.status_lbl = ttk.Label(prog_box, textvariable=self.status_var, font=("Segoe UI", 9, "bold"), justify="left", anchor="w")
         self.status_lbl.pack(fill="x", anchor="w", pady=(0, 3))
         bar_row = ttk.Frame(prog_box)
@@ -1636,10 +1636,10 @@ class RomSyncStudioApp(tk.Tk):
         body = ttk.Frame(outer, padding=(12, 2, 4, 4))
         if expanded:
             body.pack(fill="x", expand=True)
-        btn_txt = tk.StringVar(value=f"{'â–¼' if expanded else 'â–¶'} {title}")
+        btn_txt = tk.StringVar(value=f"{'▼' if expanded else '▶'} {title}")
         def toggle():
             state["open"] = not state["open"]
-            btn_txt.set(f"{'â–¼' if state['open'] else 'â–¶'} {title}")
+            btn_txt.set(f"{'▼' if state['open'] else '▶'} {title}")
             if state["open"]:
                 body.pack(fill="x", expand=True)
             else:
@@ -2054,8 +2054,8 @@ class RomSyncStudioApp(tk.Tk):
             elif messagebox.askyesno(
                 "Create NEW Subfolder?",
                 f"Create and use a 'NEW' subfolder inside:\n{chosen}\n\n"
-                f"â€¢ Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
-                f"â€¢ No = Uses '{chosen}' directly",
+                f"• Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
+                f"• No = Uses '{chosen}' directly",
             ):
                 new_dir = p_obj / "NEW"
                 new_dir.mkdir(parents=True, exist_ok=True)
@@ -2143,8 +2143,8 @@ class RomSyncStudioApp(tk.Tk):
         create_new = messagebox.askyesno(
             "Create NEW Subfolders?",
             "Create 'NEW' subfolders inside cartridge and home computer system folders that do not already have one?\n\n"
-            "â€¢ Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
-            "â€¢ No = Uses existing folders only",
+            "• Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
+            "• No = Uses existing folders only",
         )
         base_p = pathlib.Path(base)
         matched = 0
@@ -2592,7 +2592,7 @@ class RomSyncStudioApp(tk.Tk):
                     r_ans = {"mode": "delete"}
                     def ask_readmes():
                         total_r = sum(len(v) for v in collected_readmes.values())
-                        preview = "\n".join(f"  â€¢ [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
+                        preview = "\n".join(f"  • [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
                         dlg = tk.Toplevel(self)
                         dlg.title(f"Readmes & Documentation Found ({total_r} file(s))")
                         dlg.geometry("560x340")
@@ -2660,7 +2660,7 @@ class RomSyncStudioApp(tk.Tk):
                 self.log(f"  [FAILED] {err}")
             self.log(f"Master log saved to: {log_path}")
             self.log("=" * 75)
-            self._set_progress(100, f"Complete â€” {len(all_errors)} error(s).")
+            self._set_progress(100, f"Complete — {len(all_errors)} error(s).")
             with self._log_lock:
                 if self._active_log_fh:
                     self._active_log_fh.close()
