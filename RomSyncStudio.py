@@ -707,6 +707,75 @@ JUNK_NAME_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 JUNK_EXTS = {".url", ".lnk", ".website", ".ds_store"}
+RETRO_PC_SYSTEMS = {"dos", "pc", "windows", "win31", "win9x", "scummvm", "pc98", "x68000", "fmtowns", "ports"}
+ALWAYS_UNSAFE_EXTS = {".ps1", ".vbs", ".vbe", ".wsf", ".wsh", ".hta", ".scr", ".msi", ".msp", ".pif", ".cpl", ".reg", ".php"}
+NON_PC_EXEC_EXTS = ALWAYS_UNSAFE_EXTS | {".exe", ".bat", ".cmd", ".com", ".dll", ".sys", ".drv", ".js", ".jse"}
+KNOWN_MALWARE_NAMES = {
+    "setup-instaler.exe",
+    "setup-installer.exe",
+    "installer-setup.exe",
+    "setup-file.exe",
+    "runtimebroker.exe",
+    "dl.php",
+}
+
+
+def destroy_malware_permanently(p: pathlib.Path) -> None:
+    """Overwrite file bytes with random data, flush, rename, and permanently unlink (bypasses Recycle Bin)."""
+    try:
+        if not p.exists() or not p.is_file():
+            return
+        try:
+            os.chmod(p, 0o666)
+        except OSError:
+            pass
+        size = p.stat().st_size
+        if size > 0:
+            chunk_size = 1024 * 1024
+            with open(p, "r+b", buffering=0) as f:
+                remaining = size
+                while remaining > 0:
+                    to_write = min(chunk_size, remaining)
+                    f.write(os.urandom(to_write))
+                    remaining -= to_write
+                f.flush()
+                os.fsync(f.fileno())
+        scrambled = p.with_name(f".purged_{os.urandom(8).hex()}.tmp")
+        p.rename(scrambled)
+        scrambled.unlink(missing_ok=True)
+    except OSError:
+        try:
+            p.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def is_pe_executable(p: pathlib.Path) -> bool:
+    try:
+        if not p.is_file() or p.stat().st_size < 64:
+            return False
+        with open(p, "rb") as f:
+            return f.read(2) == b"MZ"
+    except OSError:
+        return False
+
+
+def is_malware_or_unsafe_payload(p: pathlib.Path, sys_id: str) -> tuple[bool, str]:
+    low_name = p.name.lower()
+    low_ext = p.suffix.lower()
+    sys_low = (sys_id or "").lower()
+
+    if low_name in KNOWN_MALWARE_NAMES:
+        return True, f"known malware filename ({p.name})"
+
+    if low_ext in {".zip", ".7z", ".rar", ".iso", ".bin", ".cue", ".chd", ".rvz", ".pbp", ".nsp", ".xci", ".wua"} and is_pe_executable(p):
+        return True, f"disguised Windows PE executable inside {low_ext} file ({p.name})"
+
+    blocked_exts = ALWAYS_UNSAFE_EXTS if sys_low in RETRO_PC_SYSTEMS else NON_PC_EXEC_EXTS
+    if low_ext in blocked_exts:
+        return True, f"blocked executable/script payload ({p.name})"
+
+    return False, ""
 DOC_EXTS = {".txt", ".nfo", ".pdf", ".htm", ".html", ".rtf", ".doc", ".docx"}
 NON_ROM_EXTS = JUNK_EXTS | DOC_EXTS | {
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico",
@@ -1112,6 +1181,12 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
         if meta["kind"] == "disc":
             if not (item.is_file() and item.suffix.lower() in {".zip", ".7z", ".rar"}):
                 continue
+        if item.is_file():
+            bad_item, bad_reason = is_malware_or_unsafe_payload(item, sys_id)
+            if bad_item:
+                destroy_malware_permanently(item)
+                log_fn(f"[SECURITY DESTROYED] {sys_id}: permanently wiped {bad_reason}")
+                continue
         if item.is_file() and (item.suffix.lower() in {".m3u", ".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".py", ".pyw", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db", fmt.lower()} or (item.suffix.lower() == ".sh" and sys_id != "ports")):
             continue
         tmp_work = pathlib.Path(tempfile.mkdtemp(prefix=f"rss_{sys_id}_"))
@@ -1141,6 +1216,11 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 rom_candidates = []
                 for ef in sorted(tmp_work.rglob("*")):
                     if not ef.is_file():
+                        continue
+                    bad_ef, bad_ef_reason = is_malware_or_unsafe_payload(ef, sys_id)
+                    if bad_ef:
+                        destroy_malware_permanently(ef)
+                        log_fn(f"[SECURITY DESTROYED] {sys_id}: permanently wiped {bad_ef_reason} from {item.name}")
                         continue
                     if is_packin_junk(ef):
                         ef.unlink(missing_ok=True)
