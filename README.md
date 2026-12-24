@@ -16,6 +16,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 - **BIOS & Full Library Sync Tab:** Compares all local base ROM folders against a target destination to transfer missing games and newer translation/hack versions without disturbing existing libraries.
 
 - **Multi-Target Simultaneous Sync:** Convert and deploy a single source library to **Batocera**, **Raspberry Pi**, **Bazzite**, and **EZ-Flash Omega** in one pass, with per-system output format radio buttons tailored independently for each target device.
+- **System-Aware Malware & Disguised Archive Scrubber:** Validates archive headers before extraction (blocking disguised Windows PE binaries hidden inside `.zip`/`.7z`/`.iso` files), strips malicious scripts and executable payloads from console/handheld archives via permanent byte-overwrite destruction, and preserves legitimate `.exe`/`.bat`/`.com` files for DOS, ScummVM, Windows 3.1/9x, and retro PC systems.
 - **Deferred Source Cleanup:** Holds original source archives and raw disc images until **all selected destinations** have finished converting, verifying, and transferring—protecting multi-target workflows from premature deletion.
 - **Smart Parallel Scheduling:** Choose `1`, `2`, or `3` concurrent conversion workers. Automatically caps optical disc conversions (`max 1` disc system on `2` workers; `max 2` on `3` workers) while pairing them with non-blocking cartridge slots.
 - **Full System & Format Support:**
