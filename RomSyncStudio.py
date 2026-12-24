@@ -14,6 +14,9 @@ import tempfile
 import threading
 import time
 import urllib.parse
+import xml.etree.ElementTree as ET
+import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
@@ -691,6 +694,162 @@ def build_tool_cmd(tools: dict, key: str, args: list[str]) -> list[str]:
             raise RuntimeError(f"'{key}' is Windows-only and Wine/CrossOver was not found.")
         return [wine_bin, bin_path, *args]
     return [bin_path, *args]
+
+
+def parse_nointro_redump_dat(dat_path: pathlib.Path) -> tuple[dict, dict, dict, int]:
+    tree = ET.parse(dat_path)
+    root = tree.getroot()
+    by_sha1, by_md5, by_crc_size, game_count = {}, {}, {}, 0
+    for node in root.iter():
+        if node.tag not in ("game", "machine"):
+            continue
+        g_name = (node.attrib.get("name") or "").strip()
+        if not g_name:
+            continue
+        game_count += 1
+        for rom in node.findall("rom"):
+            r_name = (rom.attrib.get("name") or "").strip()
+            sha1 = (rom.attrib.get("sha1") or "").strip().lower()
+            md5 = (rom.attrib.get("md5") or "").strip().lower()
+            crc = (rom.attrib.get("crc") or "").strip().lower()
+            try:
+                sz = int(rom.attrib.get("size") or -1)
+            except ValueError:
+                sz = -1
+            if sha1:
+                by_sha1[sha1] = (g_name, r_name)
+            if md5:
+                by_md5[md5] = (g_name, r_name)
+            if crc and sz >= 0:
+                by_crc_size[(crc, sz)] = (g_name, r_name)
+    return by_sha1, by_md5, by_crc_size, game_count
+
+
+def hash_file_stream(p: pathlib.Path) -> tuple[int, str, str, str]:
+    h_md5, h_sha1, crc, size = hashlib.md5(), hashlib.sha1(), 0, 0
+    with open(p, "rb") as f:
+        while True:
+            chunk = f.read(4 * 1024 * 1024)
+            if not chunk:
+                break
+            size += len(chunk)
+            crc = zlib.crc32(chunk, crc)
+            h_md5.update(chunk)
+            h_sha1.update(chunk)
+    return size, f"{crc & 0xFFFFFFFF:08x}", h_md5.hexdigest().lower(), h_sha1.hexdigest().lower()
+
+
+def decompress_chd_to_dir(tools: dict, chd_path: pathlib.Path, out_dir: pathlib.Path, log_fn=None) -> list[pathlib.Path]:
+    flags = subprocess.CREATE_NO_WINDOW if IS_WIN else 0
+    info_res = subprocess.run(build_tool_cmd(tools, "chdman", ["info", "-i", str(chd_path)]), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=flags)
+    info_txt = ((info_res.stdout or "") + "\n" + (info_res.stderr or "")).upper()
+    is_dvd = ("DVD" in info_txt) and ("CHT2" not in info_txt) and ("GD-ROM" not in info_txt)
+    if is_dvd:
+        out_iso = out_dir / f"{chd_path.stem}.iso"
+        res = subprocess.run(build_tool_cmd(tools, "chdman", ["extractdvd", "-i", str(chd_path), "-o", str(out_iso), "-f"]), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=flags)
+        if res.returncode == 0 and out_iso.exists():
+            return [out_iso]
+    else:
+        out_cue = out_dir / f"{chd_path.stem}.cue"
+        res = subprocess.run(build_tool_cmd(tools, "chdman", ["extractcd", "-i", str(chd_path), "-o", str(out_cue), "-f"]), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=flags)
+        if res.returncode == 0 and out_cue.exists():
+            return sorted(p for p in out_dir.iterdir() if p.is_file())
+        out_iso = out_dir / f"{chd_path.stem}.iso"
+        res2 = subprocess.run(build_tool_cmd(tools, "chdman", ["extractdvd", "-i", str(chd_path), "-o", str(out_iso), "-f"]), capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=flags)
+        if res2.returncode == 0 and out_iso.exists():
+            return [out_iso]
+    return []
+
+
+def run_dat_audit_and_rename(target_path: pathlib.Path, dat_path: pathlib.Path, tools: dict, keep_decompressed_chd: bool = False, dry_run: bool = False, log_fn=None) -> str:
+    by_sha1, by_md5, by_crc_size, game_count = parse_nointro_redump_dat(dat_path)
+    if game_count == 0:
+        return f"No <game> or <machine> entries found in {dat_path.name}."
+    files = [target_path] if target_path.is_file() else sorted(p for p in target_path.rglob("*") if p.is_file())
+    supported_exts = {".chd", ".zip", ".7z", ".rar", ".iso", ".bin", ".img", ".nes", ".sfc", ".smc", ".z64", ".n64", ".v64", ".gb", ".gbc", ".gba", ".nds", ".3ds", ".sms", ".gg", ".md", ".gen", ".32x", ".pce", ".ngp", ".ngc", ".ws", ".wsc", ".a26", ".a78", ".lnx", ".jag", ".col", ".int", ".vec"}
+    scan_files = [f for f in files if f.suffix.lower() in supported_exts and f.suffix.lower() != ".cue"]
+    matched_cnt = renamed_cnt = unmatched_cnt = 0
+    report = [
+        f"DAT Loaded: {dat_path.name} ({game_count:,} games indexed)",
+        f"Mode: {'DRY RUN (Preview Only)' if dry_run else ('Decompress CHD + Rename' if keep_decompressed_chd else 'Verify & Rename In-Place')}",
+        "-" * 72,
+    ]
+    for fpath in scan_files:
+        ext = fpath.suffix.lower()
+        match_info, extracted_files, tmp_dir = None, [], None
+        try:
+            if ext == ".chd":
+                tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix="rss_dat_chd_"))
+                extracted_files = decompress_chd_to_dir(tools, fpath, tmp_dir, log_fn=log_fn)
+                if not extracted_files:
+                    unmatched_cnt += 1
+                    report.append(f"[ERROR] {fpath.name}: failed to decompress CHD via chdman")
+                    continue
+                for ef in extracted_files:
+                    if ef.suffix.lower() == ".cue":
+                        continue
+                    sz, crc, md5, sha1 = hash_file_stream(ef)
+                    match_info = by_sha1.get(sha1) or by_md5.get(md5) or by_crc_size.get((crc, sz))
+                    if match_info:
+                        break
+            elif ext in {".zip", ".7z", ".rar"}:
+                tmp_dir = pathlib.Path(tempfile.mkdtemp(prefix="rss_dat_arc_"))
+                if extract_with_7z(tools, fpath, tmp_dir, log_fn=log_fn):
+                    for ef in sorted(p for p in tmp_dir.rglob("*") if p.is_file()):
+                        if ef.suffix.lower() in {".txt", ".nfo", ".url", ".cue"}:
+                            continue
+                        sz, crc, md5, sha1 = hash_file_stream(ef)
+                        match_info = by_sha1.get(sha1) or by_md5.get(md5) or by_crc_size.get((crc, sz))
+                        if match_info:
+                            break
+            else:
+                sz, crc, md5, sha1 = hash_file_stream(fpath)
+                match_info = by_sha1.get(sha1) or by_md5.get(md5) or by_crc_size.get((crc, sz))
+
+            if not match_info:
+                unmatched_cnt += 1
+                report.append(f"[NO MATCH] {fpath.name}")
+                continue
+            matched_cnt += 1
+            safe_game = re.sub(r'[<>:"/\\|?*]', "_", match_info[0]).strip()
+            if ext == ".chd" and keep_decompressed_chd and not dry_run:
+                out_folder = (fpath.parent / safe_game) if len(extracted_files) > 1 else fpath.parent
+                out_folder.mkdir(parents=True, exist_ok=True)
+                cue_files = [ef for ef in extracted_files if ef.suffix.lower() == ".cue"]
+                if cue_files:
+                    cue_txt = cue_files[0].read_text(encoding="utf-8", errors="replace")
+                    bin_files = sorted(ef for ef in extracted_files if ef.suffix.lower() != ".cue")
+                    for idx_b, bf in enumerate(bin_files, 1):
+                        new_bname = f"{safe_game}.bin" if len(bin_files) == 1 else f"{safe_game} (Track {idx_b:02d}).bin"
+                        cue_txt = cue_txt.replace(f'"{bf.name}"', f'"{new_bname}"')
+                        shutil.move(str(bf), str(out_folder / new_bname))
+                    (out_folder / f"{safe_game}.cue").write_text(cue_txt, encoding="utf-8")
+                else:
+                    for ef in extracted_files:
+                        shutil.move(str(ef), str(out_folder / f"{safe_game}{ef.suffix.lower()}"))
+                renamed_cnt += 1
+                report.append(f"[DECOMPRESSED + RENAMED] {fpath.name} -> {safe_game}")
+            else:
+                target_new = fpath.with_name(f"{safe_game}{ext}")
+                if fpath.name == target_new.name:
+                    report.append(f"[VERIFIED OK] {fpath.name}")
+                elif dry_run:
+                    renamed_cnt += 1
+                    report.append(f"[WOULD RENAME] {fpath.name} -> {target_new.name}")
+                elif target_new.exists():
+                    report.append(f"[VERIFIED - TARGET EXISTS] {fpath.name} -> {target_new.name}")
+                else:
+                    fpath.rename(target_new)
+                    renamed_cnt += 1
+                    report.append(f"[RENAMED] {fpath.name} -> {target_new.name}")
+                    if log_fn:
+                        log_fn(f"[DAT RENAME] {fpath.name} -> {target_new.name}")
+        finally:
+            if tmp_dir and tmp_dir.exists():
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+    report.append("-" * 72)
+    report.append(f"Summary: {len(scan_files)} scanned | {matched_cnt} matched | {renamed_cnt} {'to rename' if dry_run else 'renamed'} | {unmatched_cnt} unmatched")
+    return "\n".join(report)
 
 
 def extract_with_7z(tools: dict, archive: pathlib.Path, out_dir: pathlib.Path, log_fn=None) -> bool:
@@ -1954,6 +2113,29 @@ class RomSyncStudioApp(tk.Tk):
         ttk.Checkbutton(r_ps2_2, text="Include Widescreen/No-Interlace", variable=self.ps2_cheat_ws_v).pack(side="left", padx=6)
         ttk.Button(r_ps2_2, text="Rename, Merge & Install", command=self._run_pcsx2_cheat_install).pack(side="right")
 
+        dat_lf = ttk.LabelFrame(box, text="No-Intro / Redump DAT Audit, CHD Decompress & Auto-Rename", padding=8)
+        dat_lf.pack(fill="x", pady=(8, 0))
+        self.dat_file_v = tk.StringVar(value="")
+        self.dat_target_v = tk.StringVar(value="")
+        self.dat_decomp_chd_v = tk.BooleanVar(value=False)
+        self.dat_dry_run_v = tk.BooleanVar(value=True)
+
+        r_dat1 = ttk.Frame(dat_lf); r_dat1.pack(fill="x", pady=2)
+        ttk.Label(r_dat1, text="DAT XML File:", width=18).pack(side="left")
+        ttk.Entry(r_dat1, textvariable=self.dat_file_v).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(r_dat1, text="Browse DAT", command=lambda: self.dat_file_v.set(filedialog.askopenfilename(title="Select No-Intro / Redump .dat File", filetypes=[("DAT / XML Files", "*.dat *.xml"), ("All Files", "*.*")]) or self.dat_file_v.get())).pack(side="left")
+
+        r_dat2 = ttk.Frame(dat_lf); r_dat2.pack(fill="x", pady=2)
+        ttk.Label(r_dat2, text="ROM/CHD Folder/File:", width=18).pack(side="left")
+        ttk.Entry(r_dat2, textvariable=self.dat_target_v).pack(side="left", fill="x", expand=True, padx=4)
+        ttk.Button(r_dat2, text="Folder", command=lambda: self.dat_target_v.set(filedialog.askdirectory(title="Select Folder to Verify & Rename") or self.dat_target_v.get())).pack(side="left", padx=(0, 2))
+        ttk.Button(r_dat2, text="File", command=lambda: self.dat_target_v.set(filedialog.askopenfilename(title="Select CHD / Archive / ROM File") or self.dat_target_v.get())).pack(side="left")
+
+        r_dat3 = ttk.Frame(dat_lf); r_dat3.pack(fill="x", pady=2)
+        ttk.Checkbutton(r_dat3, text="Keep Decompressed CHD (.cue/.bin or .iso)", variable=self.dat_decomp_chd_v).pack(side="left", padx=(0, 10))
+        ttk.Checkbutton(r_dat3, text="Dry Run (Preview Only)", variable=self.dat_dry_run_v).pack(side="left")
+        ttk.Button(r_dat3, text="Verify & Rename via DAT", command=self._run_dat_verify_rename).pack(side="right")
+
     def _build_about_tab(self):
         box = ttk.Frame(self.tab_about, padding=16)
         box.pack(fill="both", expand=True)
@@ -2525,6 +2707,32 @@ class RomSyncStudioApp(tk.Tk):
                 ))
             except Exception as exc:
                 self.after(0, lambda: messagebox.showerror("PCSX2 Cheat Error", f"Failed installing PCSX2 cheats:\n{exc}"))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _run_dat_verify_rename(self):
+        dat_str = self.dat_file_v.get().strip()
+        tgt_str = self.dat_target_v.get().strip()
+        if not dat_str or not pathlib.Path(dat_str).is_file():
+            messagebox.showwarning("Missing DAT File", "Select a valid No-Intro or Redump .dat XML file first.")
+            return
+        if not tgt_str or not pathlib.Path(tgt_str).exists():
+            messagebox.showwarning("Missing Target", "Select a .chd/.zip/ROM file or folder to verify first.")
+            return
+        dat_p, tgt_p = pathlib.Path(dat_str), pathlib.Path(tgt_str)
+        keep_decomp, dry, tools = self.dat_decomp_chd_v.get(), self.dat_dry_run_v.get(), self.get_tools()
+        self.bios_out.delete("1.0", "end")
+        self.bios_out.insert("end", f"Running DAT audit on {tgt_p.name} against {dat_p.name}...\nPlease wait (decompressing CHDs and hashing files)...\n")
+
+        def worker():
+            try:
+                report = run_dat_audit_and_rename(tgt_p, dat_p, tools, keep_decompressed_chd=keep_decomp, dry_run=dry, log_fn=self.log)
+                def finish():
+                    self.bios_out.delete("1.0", "end")
+                    self.bios_out.insert("end", report)
+                self.after(0, finish)
+            except Exception as exc:
+                self.after(0, lambda: messagebox.showerror("DAT Audit Error", f"Failed running DAT verification:\n{exc}"))
+
         threading.Thread(target=worker, daemon=True).start()
 
     def _run_bios_audit(self):
