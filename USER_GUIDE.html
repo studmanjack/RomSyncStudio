@@ -125,5 +125,19 @@
 <li><strong>PCSX2 Cheat Merger, Renamer &amp; Installer:</strong> Point to a single <code>.pnach</code> file or an entire multi-pack cheat directory (e.g., <code>D:\CHEATS</code>). RomSyncStudio unifies <code>SERIAL_CRC.pnach</code> and <code>CRC.pnach</code> files by CRC, removes duplicate <code>patch=</code> memory entries, labels <code>[Widescreen]</code> and <code>[No-Interlace]</code> sections, and installs the clean files directly to <code>cheats/ps2/</code>.</li>
 <li><strong>EZ-Flash Omega Cheat Converter &amp; Renamer:</strong> Select any <code>.cht</code> file, its matching <code>.gba</code> ROM, and your EZ-Flash SD root to convert and install the cheat file automatically.</li>
 </ul>
+
+<h3>System-Aware Malware &amp; Disguised Archive Scrubber</h3>
+<ul>
+<li>Inspects archive headers prior to unpacking to block disguised Windows executables.</li>
+<li>Permanently overwrites and unlinks unsafe scripts or payloads inside console/handheld archives.</li>
+<li>Preserves legitimate <code>.exe</code>, <code>.bat</code>, and <code>.com</code> files for retro PC platforms.</li>
+</ul>
+
+<h3>No-Intro / Redump DAT Audit, CHD Decompress &amp; Auto-Rename</h3>
+<ul>
+<li>Parses standard No-Intro and Redump <code>.dat</code> XML files (SHA-1, MD5, CRC32 + size).</li>
+<li>Decompresses <code>.chd</code> files back to <code>.cue</code>/<code>.bin</code> or <code>.iso</code> via <code>chdman</code> to verify raw disc hashes.</li>
+<li>Supports renaming <code>.chd</code> files in-place or keeping decompressed <code>.cue</code>/<code>.bin</code> or <code>.iso</code> files, with a Dry Run preview toggle.</li>
+</ul>
 </body>
 </html>
