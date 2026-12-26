@@ -1,0 +1,15 @@
+{
+  "SchemaVersion": 1,
+  "Id": "RomSyncStudio",
+  "Name": "RomSyncStudio Companion Sync",
+  "ButtonLabel": "SYNC TO ROMSYNCSTUDIO",
+  "Tooltip": "Deploy verified R3C Output ROMs, .m3u playlists, gamelist.xml, and media/ to Batocera, Bazzite, Pi, and EZ-Flash Omega.",
+  "RunOnBatchComplete": false,
+  "Executable": "RSS.py",
+  "Runner": "python",
+  "Arguments": [
+    "--r3c-output", "{OUTPUT_DIR}",
+    "--r3c-config", "{CONFIG_FILE}"
+  ],
+  "TimeoutSeconds": 3600
+}
