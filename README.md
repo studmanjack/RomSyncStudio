@@ -27,7 +27,7 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
       </ul>
     </td>
     <td valign="top">
-      <img src="screenshots/interface_languages.png" alt="Interface Language Dropdown" height="225">
+      <img src="screenshots/about_language_dropdown.png" alt="Interface Language Dropdown" height="225">
     </td>
   </tr>
 </table>
