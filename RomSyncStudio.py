@@ -1774,6 +1774,562 @@ BUILD_COMMIT = ""
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
+LANG_CHOICES = [["en", "English"], ["es", "Espa\u00f1ol"], ["fr", "Fran\u00e7ais"], ["de", "Deutsch"], ["pt", "Portugu\u00eas"], ["ja", "\u65e5\u672c\u8a9e"], ["uk", "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430"], ["zh", "\u7b80\u4f53\u4e2d\u6587"]]
+UI_STRINGS = {
+  "en": {
+    "tab_run": "Run & Sync",
+    "tab_sources": "1. Sources & Systems",
+    "tab_dests": "2. Destinations & Formats",
+    "tab_tools": "3. Converters",
+    "tab_bios": "BIOS & Library Sync",
+    "tab_about": "About",
+    "grp_targets": "Target Destinations & Parallel Workers",
+    "lbl_workers": "Parallel Conversions:",
+    "lbl_docs": "Readmes & Docs:",
+    "grp_systems": "Systems to Process in This Run",
+    "btn_start": "Start Processing & Sync",
+    "rem_pbp": "Reminder: PlayStation 1 .pbp EBOOTs belong in 'psx', not 'psp' when emulating.",
+    "tip_disc": "Tip: Store CD/DVD systems in their root ROM directory rather than a NEW subfolder to avoid slow multi-GB moves.",
+    "btn_save_src": "Save Sources & Systems",
+    "btn_auto_src": "Auto-Detect from Base Folder",
+    "btn_ref_layout": "Load Reference Layout",
+    "btn_browse": "Browse",
+    "btn_auto": "Auto",
+    "lbl_preset": "Preset:",
+    "lbl_mode": "Mode:",
+    "lbl_medium": "Medium:",
+    "lbl_base_roms": "Base ROMs Path:",
+    "lbl_bios_path": "BIOS Path:",
+    "lbl_ssh": "SSH Host / User / Port / Key:",
+    "btn_save_dest": "Save Destination Settings",
+    "btn_auto_dest": "Auto-Detect Target",
+    "note_pbp": "Note: PS1 .pbp EBOOTs must go in 'psx', not 'psp' when emulating.",
+    "lbl_folder": "Folder:",
+    "note_wine": "Linux/macOS Note: Windows-only tools (BigPEmu, XGDTool .exe) run via Wine/CrossOver if configured, or are disabled.",
+    "lbl_bp_keys": "BigPEmu Menu Keys (comma-separated):",
+    "btn_save_tools": "Save Converter Paths",
+    "btn_rescan_tools": "Rescan Tools",
+    "grp_bios": "BIOS Verification",
+    "lbl_dest": "Destination:",
+    "lbl_bios_json": "Optional bios_status.json:",
+    "btn_bios_audit": "Run BIOS Audit",
+    "grp_lib_sync": "Full Library Sync (Compare All Base Source ROM Folders -> Destination)",
+    "lbl_target_dest": "Target Destination:",
+    "chk_del_old": "Remove older superseded versions at destination",
+    "btn_lib_scan": "Scan & Sync Missing ROMs",
+    "grp_ez": "EZ-Flash Omega Cheat Converter & Renamer (.cht -> SD Card CHEAT/)",
+    "lbl_src_cht": "Source .cht File:",
+    "lbl_match_gba": "Matching .gba ROM:",
+    "lbl_ez_sd": "EZ-Flash SD Root:",
+    "btn_ez_conv": "Convert & Install Cheat",
+    "grp_ps2_cht": "PCSX2 Cheat Merger, Renamer & Installer (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "Cheat Folder/File:",
+    "btn_folder": "Folder",
+    "btn_file": "File",
+    "lbl_tgt_fmt": "Target & Format:",
+    "chk_ws": "Include Widescreen/No-Interlace",
+    "btn_ps2_inst": "Rename, Merge & Install",
+    "grp_dat": "No-Intro / Redump DAT Audit, CHD Decompress & Auto-Rename",
+    "lbl_dat_xml": "DAT XML File:",
+    "btn_browse_dat": "Browse DAT",
+    "lbl_rom_chd": "ROM/CHD Folder/File:",
+    "chk_keep_decomp": "Keep Decompressed CHD (.cue/.bin or .iso)",
+    "chk_dry_run": "Dry Run (Preview Only)",
+    "btn_dat_run": "Verify & Rename via DAT",
+    "grp_updates": "Application Updates (GitHub Releases)",
+    "chk_auto_upd": "Automatically check for updates on startup",
+    "btn_chk_upd": "Check for Updates Now",
+    "btn_export_py": "Export Source Code (.py)",
+    "grp_lang": "Interface Language",
+    "lbl_lang": "Language:",
+    "msg_lang_title": "Language Updated",
+    "msg_lang_body": "Language preference saved. Restart RomSyncStudio now to apply the new language?"
+  },
+  "es": {
+    "tab_run": "Ejecutar y Sincronizar",
+    "tab_sources": "1. Or\u00edgenes y Sistemas",
+    "tab_dests": "2. Destinos y Formatos",
+    "tab_tools": "3. Conversores",
+    "tab_bios": "BIOS y Sincronizaci\u00f3n",
+    "tab_about": "Acerca de",
+    "grp_targets": "Destinos y Trabajadores en Paralelo",
+    "lbl_workers": "Conversiones en paralelo:",
+    "lbl_docs": "L\u00e9ame y Docs:",
+    "grp_systems": "Sistemas a procesar en esta ejecuci\u00f3n",
+    "btn_start": "Iniciar Procesamiento y Sincronizaci\u00f3n",
+    "rem_pbp": "Recordatorio: Los EBOOT .pbp de PS1 van en 'psx', no en 'psp'.",
+    "tip_disc": "Consejo: Guarda los sistemas CD/DVD en su carpeta ra\u00edz en lugar de NEW para evitar movimientos lentos de varios GB.",
+    "btn_save_src": "Guardar Or\u00edgenes y Sistemas",
+    "btn_auto_src": "Autodetectar desde Carpeta Base",
+    "btn_ref_layout": "Cargar Dise\u00f1o de Referencia",
+    "btn_browse": "Examinar",
+    "btn_auto": "Auto",
+    "lbl_preset": "Preajuste:",
+    "lbl_mode": "Modo:",
+    "lbl_medium": "Medio:",
+    "lbl_base_roms": "Ruta Base de ROMs:",
+    "lbl_bios_path": "Ruta de BIOS:",
+    "lbl_ssh": "Host SSH / Usuario / Puerto / Clave:",
+    "btn_save_dest": "Guardar Ajustes de Destino",
+    "btn_auto_dest": "Autodetectar Destino",
+    "note_pbp": "Nota: Los EBOOT .pbp de PS1 deben ir en 'psx', no en 'psp'.",
+    "lbl_folder": "Carpeta:",
+    "note_wine": "Nota Linux/macOS: Las herramientas de Windows (BigPEmu, XGDTool .exe) usan Wine/CrossOver si est\u00e1n configuradas.",
+    "lbl_bp_keys": "Teclas de men\u00fa BigPEmu (separadas por comas):",
+    "btn_save_tools": "Guardar Rutas de Conversores",
+    "btn_rescan_tools": "Volver a buscar herramientas",
+    "grp_bios": "Verificaci\u00f3n de BIOS",
+    "lbl_dest": "Destino:",
+    "lbl_bios_json": "bios_status.json opcional:",
+    "btn_bios_audit": "Ejecutar Auditor\u00eda BIOS",
+    "grp_lib_sync": "Sincronizaci\u00f3n Completa (Carpetas Base -> Destino)",
+    "lbl_target_dest": "Destino objetivo:",
+    "chk_del_old": "Eliminar versiones antiguas reemplazadas en el destino",
+    "btn_lib_scan": "Escanear y Sincronizar ROMs Faltantes",
+    "grp_ez": "Conversor y Renombrador de Trucos EZ-Flash Omega (.cht -> CHEAT/)",
+    "lbl_src_cht": "Archivo .cht origen:",
+    "lbl_match_gba": "ROM .gba coincidente:",
+    "lbl_ez_sd": "Ra\u00edz SD EZ-Flash:",
+    "btn_ez_conv": "Convertir e Instalar Truco",
+    "grp_ps2_cht": "Combinador y Renombrador de Trucos PCSX2 (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "Carpeta/Archivo trucos:",
+    "btn_folder": "Carpeta",
+    "btn_file": "Archivo",
+    "lbl_tgt_fmt": "Destino y Formato:",
+    "chk_ws": "Incluir Panor\u00e1mico/Sin Entrelazado",
+    "btn_ps2_inst": "Renombrar, Combinar e Instalar",
+    "grp_dat": "Auditor\u00eda DAT No-Intro / Redump, Descomprimir CHD y Renombrar",
+    "lbl_dat_xml": "Archivo DAT XML:",
+    "btn_browse_dat": "Examinar DAT",
+    "lbl_rom_chd": "Carpeta/Archivo ROM/CHD:",
+    "chk_keep_decomp": "Conservar CHD descomprimido (.cue/.bin o .iso)",
+    "chk_dry_run": "Simulacro (Solo vista previa)",
+    "btn_dat_run": "Verificar y Renombrar v\u00eda DAT",
+    "grp_updates": "Actualizaciones de la Aplicaci\u00f3n (GitHub Releases)",
+    "chk_auto_upd": "Buscar actualizaciones autom\u00e1ticamente al iniciar",
+    "btn_chk_upd": "Buscar actualizaciones ahora",
+    "btn_export_py": "Exportar c\u00f3digo fuente (.py)",
+    "grp_lang": "Idioma de la interfaz",
+    "lbl_lang": "Idioma:",
+    "msg_lang_title": "Idioma actualizado",
+    "msg_lang_body": "Preferencia de idioma guardada. \u00bfReiniciar RomSyncStudio ahora para aplicar el nuevo idioma?"
+  },
+  "fr": {
+    "tab_run": "Ex\u00e9cuter & Sync",
+    "tab_sources": "1. Sources & Syst\u00e8mes",
+    "tab_dests": "2. Destinations & Formats",
+    "tab_tools": "3. Convertisseurs",
+    "tab_bios": "BIOS & Sync Biblioth\u00e8que",
+    "tab_about": "\u00c0 propos",
+    "grp_targets": "Destinations Cibles & Processus Parall\u00e8les",
+    "lbl_workers": "Conversions parall\u00e8les :",
+    "lbl_docs": "Lisez-moi & Docs :",
+    "grp_systems": "Syst\u00e8mes \u00e0 traiter lors de cette ex\u00e9cution",
+    "btn_start": "Lancer le traitement et la synchro",
+    "rem_pbp": "Rappel : Les EBOOT PS1 .pbp vont dans 'psx', pas dans 'psp'.",
+    "tip_disc": "Astuce : Placez les syst\u00e8mes CD/DVD dans leur dossier racine plut\u00f4t que NEW pour \u00e9viter de lents transferts de plusieurs Go.",
+    "btn_save_src": "Enregistrer Sources & Syst\u00e8mes",
+    "btn_auto_src": "D\u00e9tection auto depuis dossier base",
+    "btn_ref_layout": "Charger structure de r\u00e9f\u00e9rence",
+    "btn_browse": "Parcourir",
+    "btn_auto": "Auto",
+    "lbl_preset": "Pr\u00e9r\u00e9glage :",
+    "lbl_mode": "Mode :",
+    "lbl_medium": "Support :",
+    "lbl_base_roms": "Chemin ROMs de base :",
+    "lbl_bios_path": "Chemin BIOS :",
+    "lbl_ssh": "H\u00f4te SSH / Utilisateur / Port / Cl\u00e9 :",
+    "btn_save_dest": "Enregistrer les destinations",
+    "btn_auto_dest": "D\u00e9tection auto cible",
+    "note_pbp": "Note : Les EBOOT PS1 .pbp doivent aller dans 'psx', pas dans 'psp'.",
+    "lbl_folder": "Dossier :",
+    "note_wine": "Note Linux/macOS : Les outils Windows (BigPEmu, XGDTool .exe) utilisent Wine/CrossOver si configur\u00e9s.",
+    "lbl_bp_keys": "Touches menu BigPEmu (s\u00e9par\u00e9es par virgules) :",
+    "btn_save_tools": "Enregistrer les chemins",
+    "btn_rescan_tools": "Rechercher les outils",
+    "grp_bios": "V\u00e9rification des BIOS",
+    "lbl_dest": "Destination :",
+    "lbl_bios_json": "bios_status.json optionnel :",
+    "btn_bios_audit": "Lancer l'audit BIOS",
+    "grp_lib_sync": "Synchro Biblioth\u00e8que Compl\u00e8te (Dossiers Base -> Destination)",
+    "lbl_target_dest": "Destination cible :",
+    "chk_del_old": "Supprimer les anciennes versions remplac\u00e9es sur la cible",
+    "btn_lib_scan": "Analyser & Sync ROMs manquantes",
+    "grp_ez": "Convertisseur de Codes EZ-Flash Omega (.cht -> CHEAT/)",
+    "lbl_src_cht": "Fichier .cht source :",
+    "lbl_match_gba": "ROM .gba associ\u00e9e :",
+    "lbl_ez_sd": "Racine SD EZ-Flash :",
+    "btn_ez_conv": "Convertir & Installer",
+    "grp_ps2_cht": "Fusion & Renommage Codes PCSX2 (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "Dossier/Fichier codes :",
+    "btn_folder": "Dossier",
+    "btn_file": "Fichier",
+    "lbl_tgt_fmt": "Cible & Format :",
+    "chk_ws": "Inclure \u00c9cran Large/D\u00e9sentrelacement",
+    "btn_ps2_inst": "Renommer, Fusionner & Installer",
+    "grp_dat": "Audit DAT No-Intro / Redump, D\u00e9compression CHD & Renommage",
+    "lbl_dat_xml": "Fichier DAT XML :",
+    "btn_browse_dat": "Parcourir DAT",
+    "lbl_rom_chd": "Dossier/Fichier ROM/CHD :",
+    "chk_keep_decomp": "Conserver le CHD d\u00e9compress\u00e9 (.cue/.bin ou .iso)",
+    "chk_dry_run": "Simulation (Aper\u00e7u uniquement)",
+    "btn_dat_run": "V\u00e9rifier & Renommer via DAT",
+    "grp_updates": "Mises \u00e0 jour de l'application (GitHub Releases)",
+    "chk_auto_upd": "V\u00e9rifier automatiquement les mises \u00e0 jour au d\u00e9marrage",
+    "btn_chk_upd": "V\u00e9rifier maintenant",
+    "btn_export_py": "Exporter le code source (.py)",
+    "grp_lang": "Langue de l'interface",
+    "lbl_lang": "Langue :",
+    "msg_lang_title": "Langue mise \u00e0 jour",
+    "msg_lang_body": "Langue enregistr\u00e9e. Red\u00e9marrer RomSyncStudio maintenant pour appliquer la nouvelle langue ?"
+  },
+  "de": {
+    "tab_run": "Start & Sync",
+    "tab_sources": "1. Quellen & Systeme",
+    "tab_dests": "2. Ziele & Formate",
+    "tab_tools": "3. Konverter",
+    "tab_bios": "BIOS & Bibliothek-Sync",
+    "tab_about": "\u00dcber",
+    "grp_targets": "Zielger\u00e4te & Parallele Worker",
+    "lbl_workers": "Parallele Konvertierungen:",
+    "lbl_docs": "Readmes & Docs:",
+    "grp_systems": "Systeme f\u00fcr diesen Durchlauf",
+    "btn_start": "Verarbeitung & Sync starten",
+    "rem_pbp": "Hinweis: PS1 .pbp-EBOOTs geh\u00f6ren in 'psx', nicht in 'psp'.",
+    "tip_disc": "Tipp: CD/DVD-Systeme im Stammordner statt in NEW speichern, um langsame Multi-GB-Verschiebungen zu vermeiden.",
+    "btn_save_src": "Quellen & Systeme speichern",
+    "btn_auto_src": "Aus Basisordner erkennen",
+    "btn_ref_layout": "Referenzlayout laden",
+    "btn_browse": "Durchsuchen",
+    "btn_auto": "Auto",
+    "lbl_preset": "Vorlage:",
+    "lbl_mode": "Modus:",
+    "lbl_medium": "Medium:",
+    "lbl_base_roms": "Basis-ROM-Pfad:",
+    "lbl_bios_path": "BIOS-Pfad:",
+    "lbl_ssh": "SSH-Host / Benutzer / Port / Schl\u00fcssel:",
+    "btn_save_dest": "Zieleinstellungen speichern",
+    "btn_auto_dest": "Ziel automatisch erkennen",
+    "note_pbp": "Hinweis: PS1 .pbp-EBOOTs m\u00fcssen in 'psx', nicht in 'psp'.",
+    "lbl_folder": "Ordner:",
+    "note_wine": "Linux/macOS-Hinweis: Windows-Tools (BigPEmu, XGDTool .exe) laufen \u00fcber Wine/CrossOver, falls eingerichtet.",
+    "lbl_bp_keys": "BigPEmu-Men\u00fctasten (kommagetrennt):",
+    "btn_save_tools": "Konverterpfade speichern",
+    "btn_rescan_tools": "Tools neu scannen",
+    "grp_bios": "BIOS-\u00dcberpr\u00fcfung",
+    "lbl_dest": "Ziel:",
+    "lbl_bios_json": "Optionale bios_status.json:",
+    "btn_bios_audit": "BIOS-Pr\u00fcfung starten",
+    "grp_lib_sync": "Vollst\u00e4ndiger Bibliotheks-Sync (Basisordner -> Ziel)",
+    "lbl_target_dest": "Zielger\u00e4t:",
+    "chk_del_old": "\u00c4ltere ersetzte Versionen auf dem Ziel entfernen",
+    "btn_lib_scan": "Fehlende ROMs scannen & syncen",
+    "grp_ez": "EZ-Flash Omega Cheat-Konverter (.cht -> SD CHEAT/)",
+    "lbl_src_cht": "Quell-.cht-Datei:",
+    "lbl_match_gba": "Passende .gba-ROM:",
+    "lbl_ez_sd": "EZ-Flash SD-Stamm:",
+    "btn_ez_conv": "Konvertieren & Installieren",
+    "grp_ps2_cht": "PCSX2 Cheat-Merger & Installer (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "Cheat-Ordner/Datei:",
+    "btn_folder": "Ordner",
+    "btn_file": "Datei",
+    "lbl_tgt_fmt": "Ziel & Format:",
+    "chk_ws": "Widescreen/No-Interlace einschlie\u00dfen",
+    "btn_ps2_inst": "Umbenennen, Zusammenf\u00fchren & Installieren",
+    "grp_dat": "No-Intro / Redump DAT-Audit, CHD-Entpacken & Umbenennen",
+    "lbl_dat_xml": "DAT-XML-Datei:",
+    "btn_browse_dat": "DAT w\u00e4hlen",
+    "lbl_rom_chd": "ROM/CHD-Ordner/Datei:",
+    "chk_keep_decomp": "Entpackte CHD behalten (.cue/.bin oder .iso)",
+    "chk_dry_run": "Testlauf (Nur Vorschau)",
+    "btn_dat_run": "\u00dcber DAT pr\u00fcfen & umbenennen",
+    "grp_updates": "Programm-Updates (GitHub Releases)",
+    "chk_auto_upd": "Beim Start automatisch nach Updates suchen",
+    "btn_chk_upd": "Jetzt nach Updates suchen",
+    "btn_export_py": "Quellcode exportieren (.py)",
+    "grp_lang": "Oberfl\u00e4chensprache",
+    "lbl_lang": "Sprache:",
+    "msg_lang_title": "Sprache aktualisiert",
+    "msg_lang_body": "Spracheinstellung gespeichert. RomSyncStudio jetzt neu starten, um die Sprache anzuwenden?"
+  },
+  "pt": {
+    "tab_run": "Executar e Sincronizar",
+    "tab_sources": "1. Origens e Sistemas",
+    "tab_dests": "2. Destinos e Formatos",
+    "tab_tools": "3. Conversores",
+    "tab_bios": "BIOS e Sincroniza\u00e7\u00e3o",
+    "tab_about": "Sobre",
+    "grp_targets": "Destinos e Tarefas Paralelas",
+    "lbl_workers": "Convers\u00f5es paralelas:",
+    "lbl_docs": "Leiame e Docs:",
+    "grp_systems": "Sistemas para processar nesta execu\u00e7\u00e3o",
+    "btn_start": "Iniciar Processamento e Sincroniza\u00e7\u00e3o",
+    "rem_pbp": "Lembrete: EBOOTs .pbp de PS1 pertencem a 'psx', n\u00e3o 'psp'.",
+    "tip_disc": "Dica: Armazene sistemas CD/DVD na pasta raiz em vez de NEW para evitar movimenta\u00e7\u00f5es lentas de v\u00e1rios GB.",
+    "btn_save_src": "Salvar Origens e Sistemas",
+    "btn_auto_src": "Detectar da Pasta Base",
+    "btn_ref_layout": "Carregar Layout de Refer\u00eancia",
+    "btn_browse": "Procurar",
+    "btn_auto": "Auto",
+    "lbl_preset": "Predefini\u00e7\u00e3o:",
+    "lbl_mode": "Modo:",
+    "lbl_medium": "M\u00eddia:",
+    "lbl_base_roms": "Caminho Base de ROMs:",
+    "lbl_bios_path": "Caminho da BIOS:",
+    "lbl_ssh": "Host SSH / Usu\u00e1rio / Porta / Chave:",
+    "btn_save_dest": "Salvar Configura\u00e7\u00f5es de Destino",
+    "btn_auto_dest": "Detectar Destino",
+    "note_pbp": "Nota: EBOOTs .pbp de PS1 devem ir para 'psx', n\u00e3o 'psp'.",
+    "lbl_folder": "Pasta:",
+    "note_wine": "Nota Linux/macOS: Ferramentas Windows (BigPEmu, XGDTool .exe) usam Wine/CrossOver se configuradas.",
+    "lbl_bp_keys": "Teclas de menu BigPEmu (separadas por v\u00edrgula):",
+    "btn_save_tools": "Salvar Caminhos dos Conversores",
+    "btn_rescan_tools": "Reescanear Ferramentas",
+    "grp_bios": "Verifica\u00e7\u00e3o de BIOS",
+    "lbl_dest": "Destino:",
+    "lbl_bios_json": "bios_status.json opcional:",
+    "btn_bios_audit": "Executar Auditoria de BIOS",
+    "grp_lib_sync": "Sincroniza\u00e7\u00e3o Completa (Pastas Base -> Destino)",
+    "lbl_target_dest": "Destino alvo:",
+    "chk_del_old": "Remover vers\u00f5es antigas substitu\u00eddas no destino",
+    "btn_lib_scan": "Escanear e Sincronizar ROMs Faltantes",
+    "grp_ez": "Conversor de Cheats EZ-Flash Omega (.cht -> SD CHEAT/)",
+    "lbl_src_cht": "Arquivo .cht de origem:",
+    "lbl_match_gba": "ROM .gba correspondente:",
+    "lbl_ez_sd": "Raiz SD EZ-Flash:",
+    "btn_ez_conv": "Converter e Instalar Cheat",
+    "grp_ps2_cht": "Mesclador e Renomeador de Cheats PCSX2 (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "Pasta/Arquivo de cheats:",
+    "btn_folder": "Pasta",
+    "btn_file": "Arquivo",
+    "lbl_tgt_fmt": "Destino e Formato:",
+    "chk_ws": "Incluir Widescreen/No-Interlace",
+    "btn_ps2_inst": "Renomear, Mesclar e Instalar",
+    "grp_dat": "Auditoria DAT No-Intro / Redump, Descompactar CHD e Renomear",
+    "lbl_dat_xml": "Arquivo DAT XML:",
+    "btn_browse_dat": "Procurar DAT",
+    "lbl_rom_chd": "Pasta/Arquivo ROM/CHD:",
+    "chk_keep_decomp": "Manter CHD descompactado (.cue/.bin ou .iso)",
+    "chk_dry_run": "Simula\u00e7\u00e3o (Apenas pr\u00e9via)",
+    "btn_dat_run": "Verificar e Renomear via DAT",
+    "grp_updates": "Atualiza\u00e7\u00f5es do Aplicativo (GitHub Releases)",
+    "chk_auto_upd": "Verificar atualiza\u00e7\u00f5es automaticamente ao iniciar",
+    "btn_chk_upd": "Verificar atualiza\u00e7\u00f5es agora",
+    "btn_export_py": "Exportar c\u00f3digo-fonte (.py)",
+    "grp_lang": "Idioma da interface",
+    "lbl_lang": "Idioma:",
+    "msg_lang_title": "Idioma atualizado",
+    "msg_lang_body": "Prefer\u00eancia de idioma salva. Reiniciar o RomSyncStudio agora para aplicar o novo idioma?"
+  },
+  "ja": {
+    "tab_run": "\u5b9f\u884c\u3068\u540c\u671f",
+    "tab_sources": "1. \u30bd\u30fc\u30b9\u3068\u30b7\u30b9\u30c6\u30e0",
+    "tab_dests": "2. \u51fa\u529b\u5148\u3068\u5f62\u5f0f",
+    "tab_tools": "3. \u5909\u63db\u30c4\u30fc\u30eb",
+    "tab_bios": "BIOS\u3068\u30e9\u30a4\u30d6\u30e9\u30ea\u540c\u671f",
+    "tab_about": "\u60c5\u5831",
+    "grp_targets": "\u51fa\u529b\u5148\u3068\u4e26\u5217\u30ef\u30fc\u30ab\u30fc\u6570",
+    "lbl_workers": "\u4e26\u5217\u5909\u63db\u6570:",
+    "lbl_docs": "Readme\u3068\u30c9\u30ad\u30e5\u30e1\u30f3\u30c8:",
+    "grp_systems": "\u4eca\u56de\u51e6\u7406\u3059\u308b\u30b7\u30b9\u30c6\u30e0",
+    "btn_start": "\u5909\u63db\u3068\u540c\u671f\u3092\u958b\u59cb",
+    "rem_pbp": "\u6ce8\u610f: PS1\u306e.pbp EBOOT\u306f'psp'\u3067\u306f\u306a\u304f'psx'\u30d5\u30a9\u30eb\u30c0\u306b\u914d\u7f6e\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    "tip_disc": "\u30d2\u30f3\u30c8: CD/DVD\u30b7\u30b9\u30c6\u30e0\u306fNEW\u30b5\u30d6\u30d5\u30a9\u30eb\u30c0\u3067\u306f\u306a\u304f\u30eb\u30fc\u30c8ROM\u30d5\u30a9\u30eb\u30c0\u306b\u7f6e\u304f\u3068\u5927\u5bb9\u91cf\u79fb\u52d5\u3092\u9632\u3052\u307e\u3059\u3002",
+    "btn_save_src": "\u30bd\u30fc\u30b9\u3068\u30b7\u30b9\u30c6\u30e0\u3092\u4fdd\u5b58",
+    "btn_auto_src": "\u30d9\u30fc\u30b9\u30d5\u30a9\u30eb\u30c0\u304b\u3089\u81ea\u52d5\u691c\u51fa",
+    "btn_ref_layout": "\u53c2\u7167\u30ec\u30a4\u30a2\u30a6\u30c8\u3092\u8aad\u8fbc",
+    "btn_browse": "\u53c2\u7167",
+    "btn_auto": "\u81ea\u52d5",
+    "lbl_preset": "\u30d7\u30ea\u30bb\u30c3\u30c8:",
+    "lbl_mode": "\u30e2\u30fc\u30c9:",
+    "lbl_medium": "\u30e1\u30c7\u30a3\u30a2:",
+    "lbl_base_roms": "\u30d9\u30fc\u30b9ROM\u30d1\u30b9:",
+    "lbl_bios_path": "BIOS\u30d1\u30b9:",
+    "lbl_ssh": "SSH\u30db\u30b9\u30c8 / \u30e6\u30fc\u30b6\u30fc / \u30dd\u30fc\u30c8 / \u9375:",
+    "btn_save_dest": "\u51fa\u529b\u5148\u8a2d\u5b9a\u3092\u4fdd\u5b58",
+    "btn_auto_dest": "\u51fa\u529b\u5148\u3092\u81ea\u52d5\u691c\u51fa",
+    "note_pbp": "\u6ce8\u8a18: PS1\u306e.pbp EBOOT\u306f'psp'\u3067\u306f\u306a\u304f'psx'\u306b\u5165\u308c\u3066\u304f\u3060\u3055\u3044\u3002",
+    "lbl_folder": "\u30d5\u30a9\u30eb\u30c0:",
+    "note_wine": "Linux/macOS\u6ce8\u8a18: Windows\u5c02\u7528\u30c4\u30fc\u30eb(BigPEmu, XGDTool .exe)\u306fWine/CrossOver\u8a2d\u5b9a\u6642\u306b\u52d5\u4f5c\u3057\u307e\u3059\u3002",
+    "lbl_bp_keys": "BigPEmu\u30e1\u30cb\u30e5\u30fc\u30ad\u30fc (\u30ab\u30f3\u30de\u533a\u5207\u308a):",
+    "btn_save_tools": "\u30c4\u30fc\u30eb\u30d1\u30b9\u3092\u4fdd\u5b58",
+    "btn_rescan_tools": "\u30c4\u30fc\u30eb\u3092\u518d\u30b9\u30ad\u30e3\u30f3",
+    "grp_bios": "BIOS\u691c\u8a3c",
+    "lbl_dest": "\u51fa\u529b\u5148:",
+    "lbl_bios_json": "\u4efb\u610f\u306ebios_status.json:",
+    "btn_bios_audit": "BIOS\u76e3\u67fb\u3092\u5b9f\u884c",
+    "grp_lib_sync": "\u30d5\u30eb\u30e9\u30a4\u30d6\u30e9\u30ea\u540c\u671f (\u30d9\u30fc\u30b9ROM\u30d5\u30a9\u30eb\u30c0 -> \u51fa\u529b\u5148)",
+    "lbl_target_dest": "\u540c\u671f\u5148:",
+    "chk_del_old": "\u51fa\u529b\u5148\u306e\u53e4\u3044\u30d0\u30fc\u30b8\u30e7\u30f3\u3092\u524a\u9664\u3059\u308b",
+    "btn_lib_scan": "\u4e0d\u8db3ROM\u3092\u30b9\u30ad\u30e3\u30f3\u3057\u3066\u540c\u671f",
+    "grp_ez": "EZ-Flash Omega \u30c1\u30fc\u30c8\u5909\u63db\u30fb\u30ea\u30cd\u30fc\u30e0 (.cht -> SD CHEAT/)",
+    "lbl_src_cht": "\u5909\u63db\u5143 .cht \u30d5\u30a1\u30a4\u30eb:",
+    "lbl_match_gba": "\u5bfe\u5fdc\u3059\u308b .gba ROM:",
+    "lbl_ez_sd": "EZ-Flash SD \u30eb\u30fc\u30c8:",
+    "btn_ez_conv": "\u30c1\u30fc\u30c8\u3092\u5909\u63db\u3057\u3066\u5c0e\u5165",
+    "grp_ps2_cht": "PCSX2 \u30c1\u30fc\u30c8\u7d71\u5408\u30fb\u30ea\u30cd\u30fc\u30e0\u30fb\u5c0e\u5165 (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "\u30c1\u30fc\u30c8\u30d5\u30a9\u30eb\u30c0/\u30d5\u30a1\u30a4\u30eb:",
+    "btn_folder": "\u30d5\u30a9\u30eb\u30c0",
+    "btn_file": "\u30d5\u30a1\u30a4\u30eb",
+    "lbl_tgt_fmt": "\u51fa\u529b\u5148\u3068\u5f62\u5f0f:",
+    "chk_ws": "\u30ef\u30a4\u30c9\u30b9\u30af\u30ea\u30fc\u30f3/\u30d7\u30ed\u30b0\u30ec\u30c3\u30b7\u30d6\u3092\u542b\u3080",
+    "btn_ps2_inst": "\u30ea\u30cd\u30fc\u30e0\u30fb\u7d71\u5408\u3057\u3066\u5c0e\u5165",
+    "grp_dat": "No-Intro / Redump DAT\u76e3\u67fb\u30fbCHD\u5c55\u958b\u30fb\u81ea\u52d5\u30ea\u30cd\u30fc\u30e0",
+    "lbl_dat_xml": "DAT XML\u30d5\u30a1\u30a4\u30eb:",
+    "btn_browse_dat": "DAT\u3092\u53c2\u7167",
+    "lbl_rom_chd": "ROM/CHD \u30d5\u30a9\u30eb\u30c0/\u30d5\u30a1\u30a4\u30eb:",
+    "chk_keep_decomp": "\u5c55\u958b\u3057\u305fCHD (.cue/.bin \u307e\u305f\u306f .iso) \u3092\u4fdd\u6301",
+    "chk_dry_run": "\u30c9\u30e9\u30a4\u30e9\u30f3 (\u30d7\u30ec\u30d3\u30e5\u30fc\u306e\u307f)",
+    "btn_dat_run": "DAT\u3067\u691c\u8a3c\u3057\u3066\u30ea\u30cd\u30fc\u30e0",
+    "grp_updates": "\u30a2\u30d7\u30ea\u30b1\u30fc\u30b7\u30e7\u30f3\u66f4\u65b0 (GitHub Releases)",
+    "chk_auto_upd": "\u8d77\u52d5\u6642\u306b\u81ea\u52d5\u7684\u306b\u66f4\u65b0\u3092\u78ba\u8a8d\u3059\u308b",
+    "btn_chk_upd": "\u4eca\u3059\u3050\u66f4\u65b0\u3092\u78ba\u8a8d",
+    "btn_export_py": "\u30bd\u30fc\u30b9\u30b3\u30fc\u30c9\u3092\u51fa\u529b (.py)",
+    "grp_lang": "\u8868\u793a\u8a00\u8a9e (Language)",
+    "lbl_lang": "\u8a00\u8a9e:",
+    "msg_lang_title": "\u8a00\u8a9e\u3092\u66f4\u65b0\u3057\u307e\u3057\u305f",
+    "msg_lang_body": "\u8a00\u8a9e\u8a2d\u5b9a\u3092\u4fdd\u5b58\u3057\u307e\u3057\u305f\u3002\u65b0\u3057\u3044\u8a00\u8a9e\u3092\u9069\u7528\u3059\u308b\u305f\u3081\u306bRomSyncStudio\u3092\u518d\u8d77\u52d5\u3057\u307e\u3059\u304b\uff1f"
+  },
+  "uk": {
+    "tab_run": "\u0417\u0430\u043f\u0443\u0441\u043a \u0456 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044f",
+    "tab_sources": "1. \u0414\u0436\u0435\u0440\u0435\u043b\u0430 \u0442\u0430 \u0441\u0438\u0441\u0442\u0435\u043c\u0438",
+    "tab_dests": "2. \u0426\u0456\u043b\u0456 \u0442\u0430 \u0444\u043e\u0440\u043c\u0430\u0442\u0438",
+    "tab_tools": "3. \u041a\u043e\u043d\u0432\u0435\u0440\u0442\u0435\u0440\u0438",
+    "tab_bios": "BIOS \u0456 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044f",
+    "tab_about": "\u041f\u0440\u043e \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0443",
+    "grp_targets": "\u0426\u0456\u043b\u044c\u043e\u0432\u0456 \u043f\u0440\u0438\u0441\u0442\u0440\u043e\u0457 \u0442\u0430 \u043f\u0430\u0440\u0430\u043b\u0435\u043b\u044c\u043d\u0456 \u043f\u043e\u0442\u043e\u043a\u0438",
+    "lbl_workers": "\u041f\u0430\u0440\u0430\u043b\u0435\u043b\u044c\u043d\u0456 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430\u0446\u0456\u0457:",
+    "lbl_docs": "Readme \u0442\u0430 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0438:",
+    "grp_systems": "\u0421\u0438\u0441\u0442\u0435\u043c\u0438 \u0434\u043b\u044f \u043e\u0431\u0440\u043e\u0431\u043a\u0438 \u0432 \u0446\u044c\u043e\u043c\u0443 \u0437\u0430\u043f\u0443\u0441\u043a\u0443",
+    "btn_start": "\u041f\u043e\u0447\u0430\u0442\u0438 \u043e\u0431\u0440\u043e\u0431\u043a\u0443 \u0442\u0430 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044e",
+    "rem_pbp": "\u041d\u0430\u0433\u0430\u0434\u0443\u0432\u0430\u043d\u043d\u044f: EBOOT .pbp \u0434\u043b\u044f PS1 \u043f\u043e\u0442\u0440\u0456\u0431\u043d\u043e \u0440\u043e\u0437\u043c\u0456\u0449\u0443\u0432\u0430\u0442\u0438 \u0432 'psx', \u0430 \u043d\u0435 \u0432 'psp'.",
+    "tip_disc": "\u041f\u043e\u0440\u0430\u0434\u0430: \u0417\u0431\u0435\u0440\u0456\u0433\u0430\u0439\u0442\u0435 CD/DVD-\u0441\u0438\u0441\u0442\u0435\u043c\u0438 \u0432 \u043a\u043e\u0440\u0435\u043d\u0435\u0432\u0456\u0439 \u043f\u0430\u043f\u0446\u0456, \u0430 \u043d\u0435 \u0432 NEW.",
+    "btn_save_src": "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u0434\u0436\u0435\u0440\u0435\u043b\u0430 \u0442\u0430 \u0441\u0438\u0441\u0442\u0435\u043c\u0438",
+    "btn_auto_src": "\u0410\u0432\u0442\u043e\u0432\u0438\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f \u0437 \u0431\u0430\u0437\u043e\u0432\u043e\u0457 \u043f\u0430\u043f\u043a\u0438",
+    "btn_ref_layout": "\u0417\u0430\u0432\u0430\u043d\u0442\u0430\u0436\u0438\u0442\u0438 \u0435\u0442\u0430\u043b\u043e\u043d\u043d\u0438\u0439 \u043c\u0430\u043a\u0435\u0442",
+    "btn_browse": "\u041e\u0433\u043b\u044f\u0434",
+    "btn_auto": "\u0410\u0432\u0442\u043e",
+    "lbl_preset": "\u041f\u0440\u0435\u0441\u0435\u0442:",
+    "lbl_mode": "\u0420\u0435\u0436\u0438\u043c:",
+    "lbl_medium": "\u041d\u043e\u0441\u0456\u0439:",
+    "lbl_base_roms": "\u0411\u0430\u0437\u043e\u0432\u0438\u0439 \u0448\u043b\u044f\u0445 ROM:",
+    "lbl_bios_path": "\u0428\u043b\u044f\u0445 BIOS:",
+    "lbl_ssh": "SSH \u0445\u043e\u0441\u0442 / \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447 / \u043f\u043e\u0440\u0442 / \u043a\u043b\u044e\u0447:",
+    "btn_save_dest": "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u043d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u0446\u0456\u043b\u0456",
+    "btn_auto_dest": "\u0410\u0432\u0442\u043e\u0432\u0438\u0437\u043d\u0430\u0447\u0435\u043d\u043d\u044f \u0446\u0456\u043b\u0456",
+    "note_pbp": "\u041f\u0440\u0438\u043c\u0456\u0442\u043a\u0430: EBOOT .pbp \u0434\u043b\u044f PS1 \u043f\u043e\u0432\u0438\u043d\u043d\u0456 \u0431\u0443\u0442\u0438 \u0432 'psx', \u0430 \u043d\u0435 \u0432 'psp'.",
+    "lbl_folder": "\u041f\u0430\u043f\u043a\u0430:",
+    "note_wine": "\u041f\u0440\u0438\u043c\u0456\u0442\u043a\u0430 Linux/macOS: \u0406\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u0438 Windows \u043f\u0440\u0430\u0446\u044e\u044e\u0442\u044c \u0447\u0435\u0440\u0435\u0437 Wine/CrossOver.",
+    "lbl_bp_keys": "\u041a\u043b\u0430\u0432\u0456\u0448\u0456 \u043c\u0435\u043d\u044e BigPEmu (\u0447\u0435\u0440\u0435\u0437 \u043a\u043e\u043c\u0443):",
+    "btn_save_tools": "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u0448\u043b\u044f\u0445\u0438 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0435\u0440\u0456\u0432",
+    "btn_rescan_tools": "\u041f\u0435\u0440\u0435\u0441\u043a\u0430\u043d\u0443\u0432\u0430\u0442\u0438 \u0456\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u0438",
+    "grp_bios": "\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 BIOS",
+    "lbl_dest": "\u0426\u0456\u043b\u044c:",
+    "lbl_bios_json": "\u041d\u0435\u043e\u0431\u043e\u0432'\u044f\u0437\u043a\u043e\u0432\u0438\u0439 bios_status.json:",
+    "btn_bios_audit": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0438 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0443 BIOS",
+    "grp_lib_sync": "\u041f\u043e\u0432\u043d\u0430 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044f \u0431\u0456\u0431\u043b\u0456\u043e\u0442\u0435\u043a\u0438 (\u0411\u0430\u0437\u043e\u0432\u0456 \u043f\u0430\u043f\u043a\u0438 -> \u0426\u0456\u043b\u044c)",
+    "lbl_target_dest": "\u0426\u0456\u043b\u044c\u043e\u0432\u0438\u0439 \u043f\u0440\u0438\u0441\u0442\u0440\u0456\u0439:",
+    "chk_del_old": "\u0412\u0438\u0434\u0430\u043b\u044f\u0442\u0438 \u0441\u0442\u0430\u0440\u0456 \u0437\u0430\u043c\u0456\u043d\u0435\u043d\u0456 \u0432\u0435\u0440\u0441\u0456\u0457 \u043d\u0430 \u0446\u0456\u043b\u0456",
+    "btn_lib_scan": "\u0421\u043a\u0430\u043d\u0443\u0432\u0430\u0442\u0438 \u0442\u0430 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0443\u0432\u0430\u0442\u0438 \u0432\u0456\u0434\u0441\u0443\u0442\u043d\u0456 ROM",
+    "grp_ez": "\u041a\u043e\u043d\u0432\u0435\u0440\u0442\u0435\u0440 \u0447\u0438\u0442\u0456\u0432 EZ-Flash Omega (.cht -> SD CHEAT/)",
+    "lbl_src_cht": "\u0412\u0438\u0445\u0456\u0434\u043d\u0438\u0439 \u0444\u0430\u0439\u043b .cht:",
+    "lbl_match_gba": "\u0412\u0456\u0434\u043f\u043e\u0432\u0456\u0434\u043d\u0438\u0439 ROM .gba:",
+    "lbl_ez_sd": "\u041a\u043e\u0440\u0456\u043d\u044c SD EZ-Flash:",
+    "btn_ez_conv": "\u041a\u043e\u043d\u0432\u0435\u0440\u0442\u0443\u0432\u0430\u0442\u0438 \u0442\u0430 \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0438 \u0447\u0438\u0442",
+    "grp_ps2_cht": "\u041e\u0431'\u0454\u0434\u043d\u0430\u043d\u043d\u044f \u0447\u0438\u0442\u0456\u0432 PCSX2 (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "\u041f\u0430\u043f\u043a\u0430/\u0444\u0430\u0439\u043b \u0447\u0438\u0442\u0456\u0432:",
+    "btn_folder": "\u041f\u0430\u043f\u043a\u0430",
+    "btn_file": "\u0424\u0430\u0439\u043b",
+    "lbl_tgt_fmt": "\u0426\u0456\u043b\u044c \u0442\u0430 \u0444\u043e\u0440\u043c\u0430\u0442:",
+    "chk_ws": "\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u0438 \u0448\u0438\u0440\u043e\u043a\u0438\u0439 \u0435\u043a\u0440\u0430\u043d/\u0431\u0435\u0437 \u0447\u0435\u0440\u0435\u0437\u0440\u044f\u0434\u043a\u043e\u0432\u043e\u0441\u0442\u0456",
+    "btn_ps2_inst": "\u041f\u0435\u0440\u0435\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u0442\u0438, \u043e\u0431'\u0454\u0434\u043d\u0430\u0442\u0438 \u0442\u0430 \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0438",
+    "grp_dat": "\u0410\u0443\u0434\u0438\u0442 DAT No-Intro / Redump, CHD \u0456 \u043f\u0435\u0440\u0435\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f",
+    "lbl_dat_xml": "\u0424\u0430\u0439\u043b DAT XML:",
+    "btn_browse_dat": "\u041e\u0433\u043b\u044f\u0434 DAT",
+    "lbl_rom_chd": "\u041f\u0430\u043f\u043a\u0430/\u0444\u0430\u0439\u043b ROM/CHD:",
+    "chk_keep_decomp": "\u0417\u0431\u0435\u0440\u0435\u0433\u0442\u0438 \u0440\u043e\u0437\u043f\u0430\u043a\u043e\u0432\u0430\u043d\u0438\u0439 CHD (.cue/.bin \u0430\u0431\u043e .iso)",
+    "chk_dry_run": "\u041f\u0440\u043e\u0431\u043d\u0438\u0439 \u0437\u0430\u043f\u0443\u0441\u043a (\u043b\u0438\u0448\u0435 \u043f\u043e\u043f\u0435\u0440\u0435\u0434\u043d\u0456\u0439 \u043f\u0435\u0440\u0435\u0433\u043b\u044f\u0434)",
+    "btn_dat_run": "\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u0438 \u0442\u0430 \u043f\u0435\u0440\u0435\u0439\u043c\u0435\u043d\u0443\u0432\u0430\u0442\u0438 \u0437\u0430 DAT",
+    "grp_updates": "\u041e\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0438 (GitHub Releases)",
+    "chk_auto_upd": "\u0410\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u043d\u043e \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u044f\u0442\u0438 \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u043f\u0440\u0438 \u0437\u0430\u043f\u0443\u0441\u043a\u0443",
+    "btn_chk_upd": "\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0438\u0442\u0438 \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u0437\u0430\u0440\u0430\u0437",
+    "btn_export_py": "\u0415\u043a\u0441\u043f\u043e\u0440\u0442\u0443\u0432\u0430\u0442\u0438 \u0432\u0438\u0445\u0456\u0434\u043d\u0438\u0439 \u043a\u043e\u0434 (.py)",
+    "grp_lang": "\u041c\u043e\u0432\u0430 \u0456\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0443",
+    "lbl_lang": "\u041c\u043e\u0432\u0430:",
+    "msg_lang_title": "\u041c\u043e\u0432\u0443 \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043e",
+    "msg_lang_body": "\u041d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u043c\u043e\u0432\u0438 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0438 RomSyncStudio \u0437\u0430\u0440\u0430\u0437?"
+  },
+  "zh": {
+    "tab_run": "\u8fd0\u884c\u4e0e\u540c\u6b65",
+    "tab_sources": "1. \u6e90\u6587\u4ef6\u4e0e\u7cfb\u7edf",
+    "tab_dests": "2. \u76ee\u6807\u4e0e\u683c\u5f0f",
+    "tab_tools": "3. \u8f6c\u6362\u5de5\u5177",
+    "tab_bios": "BIOS \u4e0e\u6e38\u620f\u5e93\u540c\u6b65",
+    "tab_about": "\u5173\u4e8e",
+    "grp_targets": "\u76ee\u6807\u8bbe\u5907\u4e0e\u5e76\u884c\u4efb\u52a1\u6570",
+    "lbl_workers": "\u5e76\u884c\u8f6c\u6362\u6570:",
+    "lbl_docs": "\u8bf4\u660e\u4e0e\u6587\u6863:",
+    "grp_systems": "\u672c\u6b21\u5904\u7406\u7684\u7cfb\u7edf",
+    "btn_start": "\u5f00\u59cb\u5904\u7406\u5e76\u540c\u6b65",
+    "rem_pbp": "\u63d0\u793a\uff1aPS1 \u7684 .pbp EBOOT \u6587\u4ef6\u5e94\u653e\u5165 'psx'\uff0c\u800c\u975e 'psp'\u3002",
+    "tip_disc": "\u5efa\u8bae\uff1a\u5c06 CD/DVD \u7cfb\u7edf\u5b58\u653e\u5728\u6839 ROM \u76ee\u5f55\u800c\u975e NEW \u5b50\u6587\u4ef6\u5939\uff0c\u4ee5\u907f\u514d\u7f13\u6162\u79fb\u52a8\u3002",
+    "btn_save_src": "\u4fdd\u5b58\u6e90\u6587\u4ef6\u4e0e\u7cfb\u7edf",
+    "btn_auto_src": "\u4ece\u57fa\u7840\u6587\u4ef6\u5939\u81ea\u52a8\u68c0\u6d4b",
+    "btn_ref_layout": "\u52a0\u8f7d\u53c2\u8003\u5e03\u5c40",
+    "btn_browse": "\u6d4f\u89c8",
+    "btn_auto": "\u81ea\u52a8",
+    "lbl_preset": "\u9884\u8bbe:",
+    "lbl_mode": "\u6a21\u5f0f:",
+    "lbl_medium": "\u4ecb\u8d28:",
+    "lbl_base_roms": "\u57fa\u7840 ROM \u8def\u5f84:",
+    "lbl_bios_path": "BIOS \u8def\u5f84:",
+    "lbl_ssh": "SSH \u4e3b\u673a / \u7528\u6237 / \u7aef\u53e3 / \u5bc6\u94a5:",
+    "btn_save_dest": "\u4fdd\u5b58\u76ee\u6807\u8bbe\u7f6e",
+    "btn_auto_dest": "\u81ea\u52a8\u68c0\u6d4b\u76ee\u6807",
+    "note_pbp": "\u6ce8\u610f\uff1aPS1 \u7684 .pbp EBOOT \u5fc5\u987b\u653e\u5165 'psx' \u800c\u4e0d\u662f 'psp'\u3002",
+    "lbl_folder": "\u6587\u4ef6\u5939:",
+    "note_wine": "Linux/macOS \u8bf4\u660e\uff1aWindows \u5de5\u5177\u5728\u914d\u7f6e Wine/CrossOver \u540e\u53ef\u8fd0\u884c\u3002",
+    "lbl_bp_keys": "BigPEmu \u83dc\u5355\u6309\u952e\uff08\u9017\u53f7\u5206\u9694\uff09:",
+    "btn_save_tools": "\u4fdd\u5b58\u8f6c\u6362\u5668\u8def\u5f84",
+    "btn_rescan_tools": "\u91cd\u65b0\u626b\u63cf\u5de5\u5177",
+    "grp_bios": "BIOS \u9a8c\u8bc1",
+    "lbl_dest": "\u76ee\u6807:",
+    "lbl_bios_json": "\u53ef\u9009 bios_status.json:",
+    "btn_bios_audit": "\u8fd0\u884c BIOS \u68c0\u67e5",
+    "grp_lib_sync": "\u5b8c\u6574\u6e38\u620f\u5e93\u540c\u6b65\uff08\u57fa\u7840 ROM \u6587\u4ef6\u5939 -> \u76ee\u6807\uff09",
+    "lbl_target_dest": "\u76ee\u6807\u4f4d\u7f6e:",
+    "chk_del_old": "\u5220\u9664\u76ee\u6807\u4f4d\u7f6e\u5df2\u88ab\u66ff\u4ee3\u7684\u65e7\u7248\u672c",
+    "btn_lib_scan": "\u626b\u63cf\u5e76\u540c\u6b65\u7f3a\u5931\u7684 ROM",
+    "grp_ez": "EZ-Flash Omega \u91d1\u624b\u6307\u8f6c\u6362 (.cht -> SD CHEAT/)",
+    "lbl_src_cht": "\u6e90 .cht \u6587\u4ef6:",
+    "lbl_match_gba": "\u5339\u914d\u7684 .gba ROM:",
+    "lbl_ez_sd": "EZ-Flash SD \u6839\u76ee\u5f55:",
+    "btn_ez_conv": "\u8f6c\u6362\u5e76\u5b89\u88c5\u91d1\u624b\u6307",
+    "grp_ps2_cht": "PCSX2 \u91d1\u624b\u6307\u5408\u5e76\u4e0e\u5b89\u88c5 (.pnach -> cheats/ps2/)",
+    "lbl_cht_src": "\u91d1\u624b\u6307\u6587\u4ef6\u5939/\u6587\u4ef6:",
+    "btn_folder": "\u6587\u4ef6\u5939",
+    "btn_file": "\u6587\u4ef6",
+    "lbl_tgt_fmt": "\u76ee\u6807\u4e0e\u683c\u5f0f:",
+    "chk_ws": "\u5305\u542b\u5bbd\u5c4f/\u53bb\u9694\u884c\u8865\u4e01",
+    "btn_ps2_inst": "\u91cd\u547d\u540d\u3001\u5408\u5e76\u5e76\u5b89\u88c5",
+    "grp_dat": "No-Intro / Redump DAT \u6821\u9a8c\u3001CHD \u89e3\u538b\u4e0e\u91cd\u547d\u540d",
+    "lbl_dat_xml": "DAT XML \u6587\u4ef6:",
+    "btn_browse_dat": "\u6d4f\u89c8 DAT",
+    "lbl_rom_chd": "ROM/CHD \u6587\u4ef6\u5939/\u6587\u4ef6:",
+    "chk_keep_decomp": "\u4fdd\u7559\u89e3\u538b\u540e\u7684 CHD (.cue/.bin \u6216 .iso)",
+    "chk_dry_run": "\u6a21\u62df\u8fd0\u884c\uff08\u4ec5\u9884\u89c8\uff09",
+    "btn_dat_run": "\u901a\u8fc7 DAT \u9a8c\u8bc1\u5e76\u91cd\u547d\u540d",
+    "grp_updates": "\u5e94\u7528\u66f4\u65b0 (GitHub Releases)",
+    "chk_auto_upd": "\u542f\u52a8\u65f6\u81ea\u52a8\u68c0\u67e5\u66f4\u65b0",
+    "btn_chk_upd": "\u7acb\u5373\u68c0\u67e5\u66f4\u65b0",
+    "btn_export_py": "\u5bfc\u51fa\u6e90\u4ee3\u7801 (.py)",
+    "grp_lang": "\u754c\u9762\u8bed\u8a00 (Language)",
+    "lbl_lang": "\u8bed\u8a00:",
+    "msg_lang_title": "\u8bed\u8a00\u5df2\u66f4\u65b0",
+    "msg_lang_body": "\u8bed\u8a00\u8bbe\u7f6e\u5df2\u4fdd\u5b58\u3002\u662f\u5426\u7acb\u5373\u91cd\u542f RomSyncStudio \u4ee5\u5e94\u7528\u65b0\u8bed\u8a00\uff1f"
+  }
+}
+
 class RomSyncStudioApp(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -1816,6 +2372,18 @@ class RomSyncStudioApp(tk.Tk):
                     pass
         self.after(0, lambda: (self.log_box.insert("end", line + "\n"), self.log_box.see("end")))
 
+    def _t(self, key: str) -> str:
+        lang = self.cfg_mgr.cfg["General"].get("Language", "en").strip().lower()
+        return UI_STRINGS.get(lang, UI_STRINGS["en"]).get(key, UI_STRINGS["en"].get(key, key))
+
+    def _on_language_change(self, event=None):
+        chosen_label = self.lang_combo_v.get()
+        lang_code = next((c for c, lbl in LANG_CHOICES if lbl == chosen_label), "en")
+        self.cfg_mgr.cfg["General"]["Language"] = lang_code
+        self.cfg_mgr.save()
+        if messagebox.askyesno(self._t("msg_lang_title"), self._t("msg_lang_body")):
+            os.execl(sys.executable, sys.executable, *sys.argv)
+
     def _build_ui(self):
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True, padx=8, pady=8)
@@ -1827,12 +2395,12 @@ class RomSyncStudioApp(tk.Tk):
         self.tab_bios = ttk.Frame(nb)
         self.tab_about = ttk.Frame(nb)
 
-        nb.add(self.tab_run, text="Run & Sync")
-        nb.add(self.tab_sources, text="1. Sources & Systems")
-        nb.add(self.tab_dests, text="2. Destinations & Formats")
-        nb.add(self.tab_tools, text="3. Converters")
-        nb.add(self.tab_bios, text="BIOS & Library Sync")
-        nb.add(self.tab_about, text="About")
+        nb.add(self.tab_run, text=self._t("tab_run"))
+        nb.add(self.tab_sources, text=self._t("tab_sources"))
+        nb.add(self.tab_dests, text=self._t("tab_dests"))
+        nb.add(self.tab_tools, text=self._t("tab_tools"))
+        nb.add(self.tab_bios, text=self._t("tab_bios"))
+        nb.add(self.tab_about, text=self._t("tab_about"))
 
         self._build_run_tab()
         self._build_sources_tab()
@@ -1842,7 +2410,7 @@ class RomSyncStudioApp(tk.Tk):
         self._build_about_tab()
 
     def _build_run_tab(self):
-        top = ttk.LabelFrame(self.tab_run, text="Target Destinations & Parallel Workers", padding=8)
+        top = ttk.LabelFrame(self.tab_run, text=self._t("grp_targets"), padding=8)
         top.pack(fill="x", padx=8, pady=6)
 
         self.target_vars = {}
@@ -1852,12 +2420,12 @@ class RomSyncStudioApp(tk.Tk):
             self.target_vars[tk_key] = v
             ttk.Checkbutton(top, text=label, variable=v).grid(row=0, column=idx, padx=10, sticky="w")
 
-        ttk.Label(top, text="Parallel Conversions:").grid(row=1, column=0, pady=6, sticky="w")
+        ttk.Label(top, text=self._t("lbl_workers")).grid(row=1, column=0, pady=6, sticky="w")
         self.conc_var = tk.StringVar(value=self.cfg_mgr.cfg["General"].get("concurrency", "2"))
         for idx, val in enumerate(["1", "2", "3"], start=1):
             ttk.Radiobutton(top, text=f"{val} at a time", variable=self.conc_var, value=val).grid(row=1, column=idx, sticky="w")
 
-        ttk.Label(top, text="Readmes & Docs:").grid(row=2, column=0, pady=4, sticky="w")
+        ttk.Label(top, text=self._t("lbl_docs")).grid(row=2, column=0, pady=4, sticky="w")
         self.readme_act_var = tk.StringVar(value=self.cfg_mgr.cfg["General"].get("readme_action", "ask"))
         readme_opts = [
             "ask (Prompt when readmes found)",
@@ -1876,7 +2444,7 @@ class RomSyncStudioApp(tk.Tk):
         note_lbl.grid(row=3, column=0, columnspan=5, sticky="w", pady=(2, 4))
         top.bind("<Configure>", lambda e: note_lbl.configure(wraplength=max(320, e.width - 24)))
 
-        sys_box = ttk.LabelFrame(self.tab_run, text="Systems to Process in This Run", padding=4)
+        sys_box = ttk.LabelFrame(self.tab_run, text=self._t("grp_systems"), padding=4)
         sys_box.pack(fill="both", expand=True, padx=8, pady=4)
         sys_scroll = self._make_scrollable(sys_box)
         self.run_sys_vars = {}
@@ -1907,9 +2475,9 @@ class RomSyncStudioApp(tk.Tk):
 
         btn_row = ttk.Frame(self.tab_run)
         btn_row.pack(fill="x", padx=8, pady=6)
-        self.start_btn = ttk.Button(btn_row, text="Start Processing & Sync", command=self.start_pipeline)
+        self.start_btn = ttk.Button(btn_row, text=self._t("btn_start"), command=self.start_pipeline)
         self.start_btn.pack(side="left")
-        ttk.Label(btn_row, text="Reminder: PlayStation 1 .pbp EBOOTs belong in 'psx', not 'psp' when emulating.", foreground="#884400").pack(side="right")
+        ttk.Label(btn_row, text=self._t("rem_pbp"), foreground="#884400").pack(side="right")
 
         prog_box = ttk.Frame(self.tab_run)
         prog_box.pack(fill="x", padx=8, pady=(0, 4))
@@ -1963,14 +2531,14 @@ class RomSyncStudioApp(tk.Tk):
     def _build_sources_tab(self):
         top = ttk.Frame(self.tab_sources, padding=6)
         top.pack(fill="x")
-        tip_lbl = ttk.Label(top, text="Tip: Store CD/DVD systems in their root ROM directory rather than a NEW subfolder to avoid slow multi-GB moves.", foreground="#005588", wraplength=820)
+        tip_lbl = ttk.Label(top, text=self._t("tip_disc"), foreground="#005588", wraplength=820)
         tip_lbl.pack(fill="x", anchor="w", pady=(0, 4))
         top.bind("<Configure>", lambda e: tip_lbl.configure(wraplength=max(320, e.width - 20)))
         btns = ttk.Frame(top)
         btns.pack(fill="x")
-        ttk.Button(btns, text="Save Sources & Systems", command=self._save_sources).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="Auto-Detect from Base Folder", command=self._autodetect_sources).pack(side="left", padx=(0, 6))
-        ttk.Button(btns, text="Load Reference Layout", command=self._load_ref_preset).pack(side="left")
+        ttk.Button(btns, text=self._t("btn_save_src"), command=self._save_sources).pack(side="left", padx=(0, 6))
+        ttk.Button(btns, text=self._t("btn_auto_src"), command=self._autodetect_sources).pack(side="left", padx=(0, 6))
+        ttk.Button(btns, text=self._t("btn_ref_layout"), command=self._load_ref_preset).pack(side="left")
 
         inner = self._make_scrollable(self.tab_sources)
         self.src_enabled_vars, self.src_path_vars, self.extra_src_vars = {}, {}, {}
@@ -1987,15 +2555,15 @@ class RomSyncStudioApp(tk.Tk):
                 self.src_enabled_vars[sys_id], self.src_path_vars[sys_id] = ev, pv
                 ttk.Checkbutton(body, text=f"{sys_id} ({meta['name']})", variable=ev, width=34).grid(row=row, column=0, sticky="w", padx=4, pady=2)
                 ttk.Entry(body, textvariable=pv).grid(row=row, column=1, sticky="ew", padx=4)
-                ttk.Button(body, text="Browse", command=lambda s=sys_id, v=pv: self._browse_source_folder(s, v)).grid(row=row, column=2, padx=2)
-                ttk.Button(body, text="Auto", width=5, command=lambda s=sys_id: self._autodetect_single_source(s)).grid(row=row, column=3, padx=2)
+                ttk.Button(body, text=self._t("btn_browse"), command=lambda s=sys_id, v=pv: self._browse_source_folder(s, v)).grid(row=row, column=2, padx=2)
+                ttk.Button(body, text=self._t("btn_auto"), width=5, command=lambda s=sys_id: self._autodetect_single_source(s)).grid(row=row, column=3, padx=2)
                 row += 1
                 for ep in meta.get("extra_paths", []):
                     epv = tk.StringVar(value=self.cfg_mgr.cfg["ExtraSources"].get(f"{sys_id}.{ep}", ""))
                     self.extra_src_vars[f"{sys_id}.{ep}"] = epv
                     ttk.Label(body, text=f"   -> {sys_id} [{ep}] source:").grid(row=row, column=0, sticky="e", padx=4)
                     ttk.Entry(body, textvariable=epv).grid(row=row, column=1, sticky="ew", padx=4)
-                    ttk.Button(body, text="Browse", command=lambda v=epv: v.set(filedialog.askdirectory() or v.get())).grid(row=row, column=2, padx=2)
+                    ttk.Button(body, text=self._t("btn_browse"), command=lambda v=epv: v.set(filedialog.askdirectory() or v.get())).grid(row=row, column=2, padx=2)
                     row += 1
 
     def _build_dests_tab(self):
@@ -2018,29 +2586,29 @@ class RomSyncStudioApp(tk.Tk):
             port_v = tk.StringVar(value=self.cfg_mgr.cfg[sec].get("ssh_port", "22"))
             key_v = tk.StringVar(value=self.cfg_mgr.cfg[sec].get("ssh_key", ""))
 
-            ttk.Label(hdr, text="Preset:").grid(row=0, column=0, sticky="w")
+            ttk.Label(hdr, text=self._t("lbl_preset")).grid(row=0, column=0, sticky="w")
             ttk.Combobox(hdr, textvariable=preset_v, values=list(TARGET_PRESETS[t_key].keys()), state="readonly", width=26).grid(row=0, column=1, padx=4, sticky="w")
-            ttk.Label(hdr, text="Mode:").grid(row=0, column=2, sticky="w")
+            ttk.Label(hdr, text=self._t("lbl_mode")).grid(row=0, column=2, sticky="w")
             ttk.Combobox(hdr, textvariable=mode_v, values=["Local/SMB", "SSH/SCP"], state="readonly", width=12).grid(row=0, column=3, padx=4, sticky="w")
-            ttk.Label(hdr, text="Medium:").grid(row=0, column=4, sticky="w")
+            ttk.Label(hdr, text=self._t("lbl_medium")).grid(row=0, column=4, sticky="w")
             ttk.Combobox(hdr, textvariable=med_v, values=["Auto", *MEDIUM_PACING.keys()], state="readonly", width=20).grid(row=0, column=5, padx=4, sticky="w")
 
-            ttk.Label(hdr, text="Base ROMs Path:").grid(row=1, column=0, sticky="w", pady=3)
+            ttk.Label(hdr, text=self._t("lbl_base_roms")).grid(row=1, column=0, sticky="w", pady=3)
             ttk.Entry(hdr, textvariable=base_v, width=36).grid(row=1, column=1, columnspan=2, sticky="we", padx=4)
-            ttk.Button(hdr, text="Browse", command=lambda v=base_v: v.set(filedialog.askdirectory() or v.get())).grid(row=1, column=3, padx=2, sticky="w")
-            ttk.Label(hdr, text="BIOS Path:").grid(row=1, column=4, sticky="w")
+            ttk.Button(hdr, text=self._t("btn_browse"), command=lambda v=base_v: v.set(filedialog.askdirectory() or v.get())).grid(row=1, column=3, padx=2, sticky="w")
+            ttk.Label(hdr, text=self._t("lbl_bios_path")).grid(row=1, column=4, sticky="w")
             ttk.Entry(hdr, textvariable=bios_v, width=26).grid(row=1, column=5, padx=4)
 
-            ttk.Label(hdr, text="SSH Host / User / Port / Key:").grid(row=2, column=0, sticky="w")
+            ttk.Label(hdr, text=self._t("lbl_ssh")).grid(row=2, column=0, sticky="w")
             ttk.Entry(hdr, textvariable=host_v, width=20).grid(row=2, column=1, padx=2, sticky="w")
             ttk.Entry(hdr, textvariable=user_v, width=12).grid(row=2, column=2, padx=2, sticky="w")
             ttk.Entry(hdr, textvariable=port_v, width=6).grid(row=2, column=3, padx=2, sticky="w")
             ttk.Entry(hdr, textvariable=key_v, width=24).grid(row=2, column=4, columnspan=2, padx=2, sticky="we")
             d_btns = ttk.Frame(hdr)
             d_btns.grid(row=3, column=0, columnspan=3, pady=4, sticky="w")
-            ttk.Button(d_btns, text="Save Destination Settings", command=self._save_dests).pack(side="left", padx=(0, 6))
-            ttk.Button(d_btns, text="Auto-Detect Target", command=lambda tk_k=t_key: self._autodetect_dest(tk_k)).pack(side="left")
-            ttk.Label(hdr, text="Note: PS1 .pbp EBOOTs must go in 'psx', not 'psp' when emulating.", foreground="#884400").grid(row=3, column=2, columnspan=4, sticky="e")
+            ttk.Button(d_btns, text=self._t("btn_save_dest"), command=self._save_dests).pack(side="left", padx=(0, 6))
+            ttk.Button(d_btns, text=self._t("btn_auto_dest"), command=lambda tk_k=t_key: self._autodetect_dest(tk_k)).pack(side="left")
+            ttk.Label(hdr, text=self._t("note_pbp"), foreground="#884400").grid(row=3, column=2, columnspan=4, sticky="e")
 
             inner = self._make_scrollable(frame)
             fmt_vars, dir_vars, extra_dst_vars = {}, {}, {}
@@ -2059,17 +2627,17 @@ class RomSyncStudioApp(tk.Tk):
                     ttk.Label(body, text=f"{sys_id} ({meta['name']})", width=28).grid(row=r, column=0, sticky="w", padx=4, pady=1)
                     for ci, opt in enumerate(meta["formats"], start=1):
                         ttk.Radiobutton(body, text=opt, variable=fv, value=opt).grid(row=r, column=ci, sticky="w", padx=3)
-                    ttk.Label(body, text="Folder:", foreground="#555").grid(row=r, column=5, sticky="e", padx=(8, 2))
+                    ttk.Label(body, text=self._t("lbl_folder"), foreground="#555").grid(row=r, column=5, sticky="e", padx=(8, 2))
                     ttk.Entry(body, textvariable=dv).grid(row=r, column=6, sticky="ew", padx=2)
-                    ttk.Button(body, text="Browse", command=lambda v=dv, s=sys_id: v.set(filedialog.askdirectory(title=f"Select Destination Folder for {s}") or v.get())).grid(row=r, column=7, padx=2)
-                    ttk.Button(body, text="Auto", width=5, command=lambda tk_k=t_key, s=sys_id: self._autodetect_single_dest(tk_k, s)).grid(row=r, column=8, padx=2)
+                    ttk.Button(body, text=self._t("btn_browse"), command=lambda v=dv, s=sys_id: v.set(filedialog.askdirectory(title=f"Select Destination Folder for {s}") or v.get())).grid(row=r, column=7, padx=2)
+                    ttk.Button(body, text=self._t("btn_auto"), width=5, command=lambda tk_k=t_key, s=sys_id: self._autodetect_single_dest(tk_k, s)).grid(row=r, column=8, padx=2)
                     r += 1
                     for ep in meta.get("extra_paths", []):
                         edv = tk.StringVar(value=self.cfg_mgr.cfg[sec].get(f"extra.{sys_id}.{ep}", ""))
                         extra_dst_vars[f"{sys_id}.{ep}"] = edv
                         ttk.Label(body, text=f"   -> {sys_id} [{ep}] dest:").grid(row=r, column=0, sticky="e", padx=4)
                         ttk.Entry(body, textvariable=edv).grid(row=r, column=1, columnspan=6, sticky="ew", padx=2)
-                        ttk.Button(body, text="Browse", command=lambda v=edv, s=sys_id, e=ep: v.set(filedialog.askdirectory(title=f"Select Destination for {s} [{e}]") or v.get())).grid(row=r, column=7, padx=2)
+                        ttk.Button(body, text=self._t("btn_browse"), command=lambda v=edv, s=sys_id, e=ep: v.set(filedialog.askdirectory(title=f"Select Destination for {s} [{e}]") or v.get())).grid(row=r, column=7, padx=2)
                         r += 1
             self.dest_ui[t_key] = {"preset": preset_v, "mode": mode_v, "base": base_v, "bios": bios_v, "medium": med_v, "host": host_v, "user": user_v, "port": port_v, "key": key_v, "fmts": fmt_vars, "dirs": dir_vars, "extras": extra_dst_vars}
 
@@ -2077,7 +2645,7 @@ class RomSyncStudioApp(tk.Tk):
         box = ttk.Frame(self.tab_tools, padding=10)
         box.pack(fill="both", expand=True)
         if not IS_WIN:
-            ttk.Label(box, text="Linux/macOS Note: Windows-only tools (BigPEmu, XGDTool .exe) run via Wine/CrossOver if configured, or are disabled.", foreground="#884400").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
+            ttk.Label(box, text=self._t("note_wine"), foreground="#884400").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
         self.tool_vars = {}
         for idx, (t_key, spec) in enumerate(TOOL_SPECS.items(), start=1):
             tv = tk.StringVar(value=self.cfg_mgr.cfg["Tools"].get(t_key, ""))
@@ -2087,72 +2655,72 @@ class RomSyncStudioApp(tk.Tk):
             ttk.Label(box, text=lbl).grid(row=idx, column=0, sticky="w", pady=3)
             ent = ttk.Entry(box, textvariable=tv, width=56, state="disabled" if win_blocked else "normal")
             ent.grid(row=idx, column=1, padx=6)
-            btn = ttk.Button(box, text="Browse", state="disabled" if win_blocked else "normal", command=lambda v=tv: v.set(filedialog.askopenfilename() or v.get()))
+            btn = ttk.Button(box, text=self._t("btn_browse"), state="disabled" if win_blocked else "normal", command=lambda v=tv: v.set(filedialog.askopenfilename() or v.get()))
             btn.grid(row=idx, column=2)
         r_bp = len(TOOL_SPECS) + 1
-        ttk.Label(box, text="BigPEmu Menu Keys (comma-separated):").grid(row=r_bp, column=0, sticky="w", pady=4)
+        ttk.Label(box, text=self._t("lbl_bp_keys")).grid(row=r_bp, column=0, sticky="w", pady=4)
         self.bp_keys_var = tk.StringVar(value=self.cfg_mgr.cfg["General"].get("bigpemu_keys", "{ESC},{DOWN},{DOWN},{DOWN},{ENTER},{ENTER}"))
         ttk.Entry(box, textvariable=self.bp_keys_var, width=56).grid(row=r_bp, column=1, padx=6)
         btn_bar = ttk.Frame(box)
         btn_bar.grid(row=r_bp + 1, column=0, columnspan=2, pady=10, sticky="w")
-        ttk.Button(btn_bar, text="Save Converter Paths", command=self._save_tools).pack(side="left", padx=(0, 8))
-        ttk.Button(btn_bar, text="Rescan Tools", command=self._rescan_tools).pack(side="left")
+        ttk.Button(btn_bar, text=self._t("btn_save_tools"), command=self._save_tools).pack(side="left", padx=(0, 8))
+        ttk.Button(btn_bar, text=self._t("btn_rescan_tools"), command=self._rescan_tools).pack(side="left")
 
     def _build_bios_tab(self):
         box = ttk.Frame(self.tab_bios, padding=10)
         box.pack(fill="both", expand=True)
 
-        bios_lf = ttk.LabelFrame(box, text="BIOS Verification", padding=8)
+        bios_lf = ttk.LabelFrame(box, text=self._t("grp_bios"), padding=8)
         bios_lf.pack(fill="both", expand=True, pady=(0, 8))
         self.bios_target_v = tk.StringVar(value="batocera")
         self.bios_json_v = tk.StringVar(value="")
         row1 = ttk.Frame(bios_lf)
         row1.pack(fill="x", pady=4)
-        ttk.Label(row1, text="Destination:").pack(side="left")
+        ttk.Label(row1, text=self._t("lbl_dest")).pack(side="left")
         ttk.Combobox(row1, textvariable=self.bios_target_v, values=["batocera", "pi", "bazzite"], state="readonly", width=14).pack(side="left", padx=6)
-        ttk.Label(row1, text="Optional bios_status.json:").pack(side="left", padx=(10, 4))
+        ttk.Label(row1, text=self._t("lbl_bios_json")).pack(side="left", padx=(10, 4))
         ttk.Entry(row1, textvariable=self.bios_json_v, width=38).pack(side="left")
-        ttk.Button(row1, text="Browse", command=lambda: self.bios_json_v.set(filedialog.askopenfilename() or self.bios_json_v.get())).pack(side="left", padx=4)
-        ttk.Button(row1, text="Run BIOS Audit", command=self._run_bios_audit).pack(side="left", padx=6)
+        ttk.Button(row1, text=self._t("btn_browse"), command=lambda: self.bios_json_v.set(filedialog.askopenfilename() or self.bios_json_v.get())).pack(side="left", padx=4)
+        ttk.Button(row1, text=self._t("btn_bios_audit"), command=self._run_bios_audit).pack(side="left", padx=6)
         self.bios_out = tk.Text(bios_lf, height=9, wrap="word")
         self.bios_out.pack(fill="both", expand=True, pady=(4, 0))
 
-        sync_lf = ttk.LabelFrame(box, text="Full Library Sync (Compare All Base Source ROM Folders -> Destination)", padding=8)
+        sync_lf = ttk.LabelFrame(box, text=self._t("grp_lib_sync"), padding=8)
         sync_lf.pack(fill="both", expand=True)
         s_row = ttk.Frame(sync_lf)
         s_row.pack(fill="x", pady=4)
-        ttk.Label(s_row, text="Target Destination:").pack(side="left")
+        ttk.Label(s_row, text=self._t("lbl_target_dest")).pack(side="left")
         self.lib_target_v = tk.StringVar(value="batocera")
         ttk.Combobox(s_row, textvariable=self.lib_target_v, values=["batocera", "pi", "bazzite"], state="readonly", width=14).pack(side="left", padx=6)
         self.lib_del_old_v = tk.BooleanVar(value=True)
-        ttk.Checkbutton(s_row, text="Remove older superseded versions at destination", variable=self.lib_del_old_v).pack(side="left", padx=10)
-        self.btn_lib_scan = ttk.Button(s_row, text="Scan & Sync Missing ROMs", command=self._start_library_sync)
+        ttk.Checkbutton(s_row, text=self._t("chk_del_old"), variable=self.lib_del_old_v).pack(side="left", padx=10)
+        self.btn_lib_scan = ttk.Button(s_row, text=self._t("btn_lib_scan"), command=self._start_library_sync)
         self.btn_lib_scan.pack(side="right", padx=4)
         self.lib_out = tk.Text(sync_lf, height=8, wrap="word")
         self.lib_out.pack(fill="both", expand=True, pady=(4, 0))
 
-        ez_lf = ttk.LabelFrame(box, text="EZ-Flash Omega Cheat Converter & Renamer (.cht -> SD Card CHEAT/)", padding=8)
+        ez_lf = ttk.LabelFrame(box, text=self._t("grp_ez"), padding=8)
         ez_lf.pack(fill="x", pady=(8, 0))
         self.ez_cht_v = tk.StringVar(value="")
         self.ez_rom_v = tk.StringVar(value="")
         self.ez_sd_v = tk.StringVar(value=self.cfg_mgr.cfg["Target_ezflashomega"].get("base_roms_path", ""))
         r_ez1 = ttk.Frame(ez_lf); r_ez1.pack(fill="x", pady=2)
-        ttk.Label(r_ez1, text="Source .cht File:", width=18).pack(side="left")
+        ttk.Label(r_ez1, text=self._t("lbl_src_cht"), width=18).pack(side="left")
         ttk.Entry(r_ez1, textvariable=self.ez_cht_v).pack(side="left", fill="x", expand=True, padx=4)
-        ttk.Button(r_ez1, text="Browse", command=lambda: self.ez_cht_v.set(filedialog.askopenfilename(filetypes=[("Cheat Files", "*.cht *.clt *.txt"), ("All Files", "*.*")]) or self.ez_cht_v.get())).pack(side="left")
+        ttk.Button(r_ez1, text=self._t("btn_browse"), command=lambda: self.ez_cht_v.set(filedialog.askopenfilename(filetypes=[("Cheat Files", "*.cht *.clt *.txt"), ("All Files", "*.*")]) or self.ez_cht_v.get())).pack(side="left")
 
         r_ez2 = ttk.Frame(ez_lf); r_ez2.pack(fill="x", pady=2)
-        ttk.Label(r_ez2, text="Matching .gba ROM:", width=18).pack(side="left")
+        ttk.Label(r_ez2, text=self._t("lbl_match_gba"), width=18).pack(side="left")
         ttk.Entry(r_ez2, textvariable=self.ez_rom_v).pack(side="left", fill="x", expand=True, padx=4)
-        ttk.Button(r_ez2, text="Browse", command=lambda: self.ez_rom_v.set(filedialog.askopenfilename(filetypes=[("GBA ROM", "*.gba"), ("All Files", "*.*")]) or self.ez_rom_v.get())).pack(side="left")
+        ttk.Button(r_ez2, text=self._t("btn_browse"), command=lambda: self.ez_rom_v.set(filedialog.askopenfilename(filetypes=[("GBA ROM", "*.gba"), ("All Files", "*.*")]) or self.ez_rom_v.get())).pack(side="left")
 
         r_ez3 = ttk.Frame(ez_lf); r_ez3.pack(fill="x", pady=2)
-        ttk.Label(r_ez3, text="EZ-Flash SD Root:", width=18).pack(side="left")
+        ttk.Label(r_ez3, text=self._t("lbl_ez_sd"), width=18).pack(side="left")
         ttk.Entry(r_ez3, textvariable=self.ez_sd_v).pack(side="left", fill="x", expand=True, padx=4)
-        ttk.Button(r_ez3, text="Browse", command=lambda: self.ez_sd_v.set(filedialog.askdirectory() or self.ez_sd_v.get())).pack(side="left", padx=(0, 6))
-        ttk.Button(r_ez3, text="Convert & Install Cheat", command=self._run_ezflash_cheat_convert).pack(side="left")
+        ttk.Button(r_ez3, text=self._t("btn_browse"), command=lambda: self.ez_sd_v.set(filedialog.askdirectory() or self.ez_sd_v.get())).pack(side="left", padx=(0, 6))
+        ttk.Button(r_ez3, text=self._t("btn_ez_conv"), command=self._run_ezflash_cheat_convert).pack(side="left")
 
-        ps2_lf = ttk.LabelFrame(box, text="PCSX2 Cheat Merger, Renamer & Installer (.pnach -> cheats/ps2/)", padding=8)
+        ps2_lf = ttk.LabelFrame(box, text=self._t("grp_ps2_cht"), padding=8)
         ps2_lf.pack(fill="x", pady=(8, 0))
         self.ps2_cheat_src_v = tk.StringVar(value=r"D:\CHEATS" if pathlib.Path(r"D:\CHEATS").is_dir() else "")
         self.ps2_cheat_dst_v = tk.StringVar(value="batocera")
@@ -2160,20 +2728,20 @@ class RomSyncStudioApp(tk.Tk):
         self.ps2_cheat_ws_v = tk.BooleanVar(value=True)
 
         r_ps2_1 = ttk.Frame(ps2_lf); r_ps2_1.pack(fill="x", pady=2)
-        ttk.Label(r_ps2_1, text="Cheat Folder/File:", width=18).pack(side="left")
+        ttk.Label(r_ps2_1, text=self._t("lbl_cht_src"), width=18).pack(side="left")
         ttk.Entry(r_ps2_1, textvariable=self.ps2_cheat_src_v).pack(side="left", fill="x", expand=True, padx=4)
-        ttk.Button(r_ps2_1, text="Folder", command=lambda: self.ps2_cheat_src_v.set(filedialog.askdirectory(title="Select PCSX2 Cheats Folder") or self.ps2_cheat_src_v.get())).pack(side="left", padx=(0, 2))
-        ttk.Button(r_ps2_1, text="File", command=lambda: self.ps2_cheat_src_v.set(filedialog.askopenfilename(title="Select .pnach File", filetypes=[("PCSX2 Cheat", "*.pnach *.txt"), ("All Files", "*.*")]) or self.ps2_cheat_src_v.get())).pack(side="left")
+        ttk.Button(r_ps2_1, text=self._t("btn_folder"), command=lambda: self.ps2_cheat_src_v.set(filedialog.askdirectory(title="Select PCSX2 Cheats Folder") or self.ps2_cheat_src_v.get())).pack(side="left", padx=(0, 2))
+        ttk.Button(r_ps2_1, text=self._t("btn_file"), command=lambda: self.ps2_cheat_src_v.set(filedialog.askopenfilename(title="Select .pnach File", filetypes=[("PCSX2 Cheat", "*.pnach *.txt"), ("All Files", "*.*")]) or self.ps2_cheat_src_v.get())).pack(side="left")
 
         r_ps2_2 = ttk.Frame(ps2_lf); r_ps2_2.pack(fill="x", pady=2)
-        ttk.Label(r_ps2_2, text="Target & Format:", width=18).pack(side="left")
+        ttk.Label(r_ps2_2, text=self._t("lbl_tgt_fmt"), width=18).pack(side="left")
         ttk.Combobox(r_ps2_2, textvariable=self.ps2_cheat_dst_v, values=["batocera", "pi", "bazzite"], state="readonly", width=12).pack(side="left", padx=4)
         ttk.Radiobutton(r_ps2_2, text="<CRC>.pnach (Standard)", variable=self.ps2_cheat_fmt_v, value="crc_only").pack(side="left", padx=6)
         ttk.Radiobutton(r_ps2_2, text="<SERIAL>_<CRC>.pnach", variable=self.ps2_cheat_fmt_v, value="serial_crc").pack(side="left", padx=6)
-        ttk.Checkbutton(r_ps2_2, text="Include Widescreen/No-Interlace", variable=self.ps2_cheat_ws_v).pack(side="left", padx=6)
-        ttk.Button(r_ps2_2, text="Rename, Merge & Install", command=self._run_pcsx2_cheat_install).pack(side="right")
+        ttk.Checkbutton(r_ps2_2, text=self._t("chk_ws"), variable=self.ps2_cheat_ws_v).pack(side="left", padx=6)
+        ttk.Button(r_ps2_2, text=self._t("btn_ps2_inst"), command=self._run_pcsx2_cheat_install).pack(side="right")
 
-        dat_lf = ttk.LabelFrame(box, text="No-Intro / Redump DAT Audit, CHD Decompress & Auto-Rename", padding=8)
+        dat_lf = ttk.LabelFrame(box, text=self._t("grp_dat"), padding=8)
         dat_lf.pack(fill="x", pady=(8, 0))
         self.dat_file_v = tk.StringVar(value="")
         self.dat_target_v = tk.StringVar(value="")
@@ -2181,20 +2749,20 @@ class RomSyncStudioApp(tk.Tk):
         self.dat_dry_run_v = tk.BooleanVar(value=True)
 
         r_dat1 = ttk.Frame(dat_lf); r_dat1.pack(fill="x", pady=2)
-        ttk.Label(r_dat1, text="DAT XML File:", width=18).pack(side="left")
+        ttk.Label(r_dat1, text=self._t("lbl_dat_xml"), width=18).pack(side="left")
         ttk.Entry(r_dat1, textvariable=self.dat_file_v).pack(side="left", fill="x", expand=True, padx=4)
-        ttk.Button(r_dat1, text="Browse DAT", command=lambda: self.dat_file_v.set(filedialog.askopenfilename(title="Select No-Intro / Redump .dat File", filetypes=[("DAT / XML Files", "*.dat *.xml"), ("All Files", "*.*")]) or self.dat_file_v.get())).pack(side="left")
+        ttk.Button(r_dat1, text=self._t("btn_browse_dat"), command=lambda: self.dat_file_v.set(filedialog.askopenfilename(title="Select No-Intro / Redump .dat File", filetypes=[("DAT / XML Files", "*.dat *.xml"), ("All Files", "*.*")]) or self.dat_file_v.get())).pack(side="left")
 
         r_dat2 = ttk.Frame(dat_lf); r_dat2.pack(fill="x", pady=2)
-        ttk.Label(r_dat2, text="ROM/CHD Folder/File:", width=18).pack(side="left")
+        ttk.Label(r_dat2, text=self._t("lbl_rom_chd"), width=18).pack(side="left")
         ttk.Entry(r_dat2, textvariable=self.dat_target_v).pack(side="left", fill="x", expand=True, padx=4)
-        ttk.Button(r_dat2, text="Folder", command=lambda: self.dat_target_v.set(filedialog.askdirectory(title="Select Folder to Verify & Rename") or self.dat_target_v.get())).pack(side="left", padx=(0, 2))
-        ttk.Button(r_dat2, text="File", command=lambda: self.dat_target_v.set(filedialog.askopenfilename(title="Select CHD / Archive / ROM File") or self.dat_target_v.get())).pack(side="left")
+        ttk.Button(r_dat2, text=self._t("btn_folder"), command=lambda: self.dat_target_v.set(filedialog.askdirectory(title="Select Folder to Verify & Rename") or self.dat_target_v.get())).pack(side="left", padx=(0, 2))
+        ttk.Button(r_dat2, text=self._t("btn_file"), command=lambda: self.dat_target_v.set(filedialog.askopenfilename(title="Select CHD / Archive / ROM File") or self.dat_target_v.get())).pack(side="left")
 
         r_dat3 = ttk.Frame(dat_lf); r_dat3.pack(fill="x", pady=2)
-        ttk.Checkbutton(r_dat3, text="Keep Decompressed CHD (.cue/.bin or .iso)", variable=self.dat_decomp_chd_v).pack(side="left", padx=(0, 10))
-        ttk.Checkbutton(r_dat3, text="Dry Run (Preview Only)", variable=self.dat_dry_run_v).pack(side="left")
-        ttk.Button(r_dat3, text="Verify & Rename via DAT", command=self._run_dat_verify_rename).pack(side="right")
+        ttk.Checkbutton(r_dat3, text=self._t("chk_keep_decomp"), variable=self.dat_decomp_chd_v).pack(side="left", padx=(0, 10))
+        ttk.Checkbutton(r_dat3, text=self._t("chk_dry_run"), variable=self.dat_dry_run_v).pack(side="left")
+        ttk.Button(r_dat3, text=self._t("btn_dat_run"), command=self._run_dat_verify_rename).pack(side="right")
 
     def _build_about_tab(self):
         box = ttk.Frame(self.tab_about, padding=16)
@@ -2214,20 +2782,30 @@ class RomSyncStudioApp(tk.Tk):
         )
         ttk.Label(box, text=info, justify="left").pack(anchor="w", pady=(0, 12))
 
-        upd_frame = ttk.LabelFrame(box, text="Application Updates (GitHub Releases)", padding=10)
+        lang_frame = ttk.LabelFrame(box, text=self._t("grp_lang"), padding=10)
+        lang_frame.pack(fill="x", pady=(0, 12))
+        ttk.Label(lang_frame, text=self._t("lbl_lang")).pack(side="left", padx=(0, 8))
+        cur_lang = self.cfg_mgr.cfg["General"].get("Language", "en").strip().lower()
+        cur_lang_lbl = next((lbl for c, lbl in LANG_CHOICES if c == cur_lang), "English")
+        self.lang_combo_v = tk.StringVar(value=cur_lang_lbl)
+        lang_cb = ttk.Combobox(lang_frame, textvariable=self.lang_combo_v, values=[lbl for _, lbl in LANG_CHOICES], state="readonly", width=22)
+        lang_cb.pack(side="left")
+        lang_cb.bind("<<ComboboxSelected>>", self._on_language_change)
+
+        upd_frame = ttk.LabelFrame(box, text=self._t("grp_updates"), padding=10)
         upd_frame.pack(fill="x", pady=(0, 12))
         auto_val = self.cfg_mgr.cfg["General"].get("AutoCheckUpdates", "True").strip().lower() in ("1", "true", "yes", "on")
         self.auto_update_v = tk.BooleanVar(value=auto_val)
-        ttk.Checkbutton(upd_frame, text="Automatically check for updates on startup", variable=self.auto_update_v, command=self._toggle_auto_update).pack(anchor="w", pady=(0, 8))
+        ttk.Checkbutton(upd_frame, text=self._t("chk_auto_upd"), variable=self.auto_update_v, command=self._toggle_auto_update).pack(anchor="w", pady=(0, 8))
 
         btn_row = ttk.Frame(upd_frame)
         btn_row.pack(fill="x")
         cur_v = BUILD_COMMIT[:7] if BUILD_COMMIT else (self.cfg_mgr.cfg["General"].get("InstalledCommit", "")[:7] or "local source")
         self.update_status_v = tk.StringVar(value=f"Current version: {cur_v}")
-        ttk.Button(btn_row, text="Check for Updates Now", command=lambda: self._check_updates_async(manual=True)).pack(side="left", padx=(0, 10))
+        ttk.Button(btn_row, text=self._t("btn_chk_upd"), command=lambda: self._check_updates_async(manual=True)).pack(side="left", padx=(0, 10))
         ttk.Label(btn_row, textvariable=self.update_status_v).pack(side="left")
 
-        ttk.Button(box, text="Export Source Code (.py)", command=self._export_source).pack(anchor="w")
+        ttk.Button(box, text=self._t("btn_export_py"), command=self._export_source).pack(anchor="w")
 
     def _export_source(self):
         dest = filedialog.asksaveasfilename(defaultextension=".py", initialfile="RomSyncStudio_export.py", filetypes=[("Python Script", "*.py")])
