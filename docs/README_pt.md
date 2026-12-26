@@ -1,17 +1,48 @@
-# RomSyncStudio — Guia do Usuário
+# RomSyncStudio — Guia Completo do Usuário
 
 🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
 
-Utilitário portátil para converter, verificar e sincronizar ROMs e imagens de disco.
+Utilitário portátil multiplataforma para converter em lote, verificar, desduplicar e sincronizar ROMs e imagens de disco.
 
-## 1. Plataformas
-Compatível com Windows, Linux e macOS (x86_64/ARM64) para Batocera, Raspberry Pi, Bazzite e EZ-Flash Omega.
+## Índice
+1. [1. Visão Geral e Plataformas](#sec-1)
+2. [2. Arquivos Iniciais](#sec-2)
+3. [3. Conversores Externos](#sec-3)
+4. [4. Configuração Passo a Passo](#sec-4)
+5. [5. Execução, Dicas e Segurança](#sec-5)
+6. [6. Auditoria BIOS, Sincronização, Cheats, DAT e Atualizações](#sec-6)
+
+## 1. Visão Geral e Plataformas
+Compatível com Windows, Linux e macOS (x86_64 e ARM64) via Python 3.10+ ou executável independente.
+- Destinos: Batocera, Raspberry Pi (Batocera / RetroPie / Recalbox), Bazzite (EmuDeck / RetroDECK) e EZ-Flash Omega / Definitive Edition.
+- Formatos: .chd, .rvz, .cso, .xiso, .zar, .wua, .zip compactado, listas .m3u multidisco e ROMs descompactadas.
 
 ## 2. Arquivos Iniciais
-Cria tools/ (conversores), rom_sync_config.txt, config_backups/ e logs RomSyncStudio_run_*.txt.
+Na primeira execução são criados automaticamente:
+- tools/: Binários CLI externos (chdman, 7z, DolphinTool, maxcso, zarchive, XGDTool, BigPEmu).
+- rom_sync_config.txt e config_backups/: Configuração INI e backups automáticos a cada 5 execuções.
+- logs/RomSyncStudio_run_*.log: Log detalhado de cada sessão.
 
-## 3. Conversores
-Extraia RomSyncStudio-Windows-x64-Tools.zip em tools/ e clique em Reescanear Ferramentas (7z, chdman, DolphinTool, maxcso, zarchive, XGDTool, BigPEmu).
+## 3. Conversores Externos
+Extraia RomSyncStudio-Windows-x64-Tools.zip em tools/ ao lado do executável e clique em Reescanear Ferramentas:
+- 7z / 7zz, chdman e DolphinTool: Extração e compactação verificada .zip, .chd e .rvz.
+- maxcso, zarchive, XGDTool e BigPEmu: Suporte a PSP .cso, Wii U .wua, Xbox .xiso/.zar e Atari Jaguar CD [EXPERIMENTAL].
 
-## 4. Configuração e Dicas
-Subpastas NEW para cartuchos e pastas raiz para CD/DVD. EBOOTs .pbp de PS1 vão em 'psx' (não 'psp'). Auditoria BIOS, cheats .cht/.pnach e DAT na aba BIOS e Sincronização.
+## 4. Configuração Passo a Passo
+
+- Aba 1 (Origens): Subpastas NEW/ para cartuchos e pastas raiz para CD/DVD.
+- Aba 2 (Destinos): Predefinição, Local/SMB ou SSH/SCP, mídia (Auto) e formato por sistema.
+- Aba 3 (Conversores): Verifique os caminhos e salve.
+
+## 5. Execução, Dicas e Segurança
+
+- 1, 2 ou 3 tarefas paralelas com revisão de duplicados e limpeza adiada para a Lixeira após todos os destinos concluírem.
+- EBOOTs .pbp de PS1: Coloque sempre em 'psx' (nunca em 'psp'). Jogos multidisco agrupados automaticamente em .m3u.
+- Filtro de segurança: Bloqueia executáveis ocultos em arquivos de console preservando .exe/.bat legítimos para DOS/ScummVM/PC.
+
+## 6. Auditoria BIOS, Sincronização, Cheats, DAT e Atualizações
+
+- Auditoria de BIOS e sincronização completa da biblioteca sem apagar arquivos locais.
+- Cheats .pnach e .cht: Mesclagem e renomeação automática para PCSX2, RetroArch e EZ-Flash Omega (GameID2cht.bin).
+- Auditoria DAT No-Intro/Redump: Descompacta .chd para verificar SHA-1/MD5/CRC32 e renomeia com modo Dry Run.
+- Atualizações GitHub: Verifica ao iniciar ou sob demanda, cria backup .bak e reinicia automaticamente.
