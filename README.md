@@ -9,7 +9,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 ## Key Features
 
 - **Live Stage & Per-Disc Progress Bar:** Displays active systems, current task stage (`extracting`, `compressing`, `verifying`, `transferring`), and real-time completion percentages streamed from `chdman` and `DolphinTool`, plus a startup toast notification if converters are missing.
-- **CD/DVD Archive-Only Processing & `NEW` Subfolders:** Standard conversion processes only incoming `.zip`/`.7z`/`.rar` archives in root CD/DVD folders (never touching existing `.chd`/`.rvz`/`.m3u` libraries) and offers to create `NEW` subfolders for cartridge and home computer systems.
+- **CD/DVD Archive & Uncompressed Disc Folder Processing + `NEW` Subfolders:** Standard conversion processes both incoming `.zip`/`.7z`/`.rar` archives and uncompressed game folders (containing `.cue`, `.gdi`, `.iso`, or `.ccd` files) in root CD/DVD folders—never touching existing `.chd`/`.rvz`/`.m3u` libraries—and offers to create `NEW` subfolders for cartridge and home computer systems.
 - **Automatic Cheat Detection, Renaming & Merging (`.pnach` & `.cht`):**
   - **During Sync Runs:** Automatically extracts, normalizes, renames, and installs `.pnach` (PCSX2 `<CRC>.pnach`) and `.cht` (RetroArch `<ROM_stem>.cht` & EZ-Flash Omega `CHEAT/eng/<0001-2819>.cht`) files found loose or bundled inside ROM/cheat archives.
   - **Batch Cheat Tools (`BIOS & Library Sync` tab):** Built-in **PCSX2 Cheat Merger, Renamer & Installer** (merges multi-collection `.pnach` folders, deduplicates `patch=` lines, preserves `[Widescreen]`/`[No-Interlace]` headers, and installs to `cheats/ps2/`) alongside the **EZ-Flash Omega Cheat Converter & Renamer**.
@@ -22,7 +22,7 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 - **Smart Parallel Scheduling:** Choose `1`, `2`, or `3` concurrent conversion workers. Automatically caps optical disc conversions (`max 1` disc system on `2` workers; `max 2` on `3` workers) while pairing them with non-blocking cartridge slots.
 - **Full System & Format Support:**
   - **Cartridges & Home Computers:** High-compression `.zip` (`7z`), raw extraction, and automatic multi-disk `.m3u` playlist generation (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.mx1`, `.mx2`, etc.).
-  - **Optical CD/DVD Systems:** Verified `.chd` compression (`chdman createcd` / `createdvd` + `verify`) and multi-disc `.m3u` grouping (`.hidden/` or `<Title>.m3u/` subfolder styles).
+  - **Optical CD/DVD Systems:** Verified `.chd` compression (`chdman createcd` / `createdvd` + `verify`), automatic non-ASCII/Unicode filename and `.cue` sheet sanitization before `chdman` runs, and multi-disc `.m3u` grouping (`.hidden/` or `<Title>.m3u/` subfolder styles).
   - **GameCube & Wii:** Verified Zstd `.rvz` compression (`DolphinTool`).
   - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com).
   - **Wii U:** Single-file `.wua` packaging (`zarchive`).
