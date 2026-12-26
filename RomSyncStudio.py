@@ -1782,7 +1782,7 @@ UI_STRINGS = {
     "tab_dests": "2. Destinations & Formats",
     "tab_tools": "3. Converters",
     "tab_bios": "BIOS & Library Sync",
-    "tab_about": "About 🌐",
+    "tab_about": "About",
     "grp_targets": "Target Destinations & Parallel Workers",
     "lbl_workers": "Parallel Conversions:",
     "lbl_docs": "Readmes & Docs:",
@@ -1852,7 +1852,7 @@ UI_STRINGS = {
     "tab_dests": "2. Destinos y Formatos",
     "tab_tools": "3. Conversores",
     "tab_bios": "BIOS y Sincronizaci\u00f3n",
-    "tab_about": "Acerca de 🌐",
+    "tab_about": "Acerca de",
     "grp_targets": "Destinos y Trabajadores en Paralelo",
     "lbl_workers": "Conversiones en paralelo:",
     "lbl_docs": "L\u00e9ame y Docs:",
@@ -1922,7 +1922,7 @@ UI_STRINGS = {
     "tab_dests": "2. Destinations & Formats",
     "tab_tools": "3. Convertisseurs",
     "tab_bios": "BIOS & Sync Biblioth\u00e8que",
-    "tab_about": "\u00c0 propos 🌐",
+    "tab_about": "\u00c0 propos",
     "grp_targets": "Destinations Cibles & Processus Parall\u00e8les",
     "lbl_workers": "Conversions parall\u00e8les :",
     "lbl_docs": "Lisez-moi & Docs :",
@@ -1992,7 +1992,7 @@ UI_STRINGS = {
     "tab_dests": "2. Ziele & Formate",
     "tab_tools": "3. Konverter",
     "tab_bios": "BIOS & Bibliothek-Sync",
-    "tab_about": "\u00dcber 🌐",
+    "tab_about": "\u00dcber",
     "grp_targets": "Zielger\u00e4te & Parallele Worker",
     "lbl_workers": "Parallele Konvertierungen:",
     "lbl_docs": "Readmes & Docs:",
@@ -2062,7 +2062,7 @@ UI_STRINGS = {
     "tab_dests": "2. Destinos e Formatos",
     "tab_tools": "3. Conversores",
     "tab_bios": "BIOS e Sincroniza\u00e7\u00e3o",
-    "tab_about": "Sobre 🌐",
+    "tab_about": "Sobre",
     "grp_targets": "Destinos e Tarefas Paralelas",
     "lbl_workers": "Convers\u00f5es paralelas:",
     "lbl_docs": "Leiame e Docs:",
@@ -2132,7 +2132,7 @@ UI_STRINGS = {
     "tab_dests": "2. \u51fa\u529b\u5148\u3068\u5f62\u5f0f",
     "tab_tools": "3. \u5909\u63db\u30c4\u30fc\u30eb",
     "tab_bios": "BIOS\u3068\u30e9\u30a4\u30d6\u30e9\u30ea\u540c\u671f",
-    "tab_about": "\u60c5\u5831 🌐",
+    "tab_about": "\u60c5\u5831",
     "grp_targets": "\u51fa\u529b\u5148\u3068\u4e26\u5217\u30ef\u30fc\u30ab\u30fc\u6570",
     "lbl_workers": "\u4e26\u5217\u5909\u63db\u6570:",
     "lbl_docs": "Readme\u3068\u30c9\u30ad\u30e5\u30e1\u30f3\u30c8:",
@@ -2202,7 +2202,7 @@ UI_STRINGS = {
     "tab_dests": "2. \u0426\u0456\u043b\u0456 \u0442\u0430 \u0444\u043e\u0440\u043c\u0430\u0442\u0438",
     "tab_tools": "3. \u041a\u043e\u043d\u0432\u0435\u0440\u0442\u0435\u0440\u0438",
     "tab_bios": "BIOS \u0456 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044f",
-    "tab_about": "\u041f\u0440\u043e \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0443 🌐",
+    "tab_about": "\u041f\u0440\u043e \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0443",
     "grp_targets": "\u0426\u0456\u043b\u044c\u043e\u0432\u0456 \u043f\u0440\u0438\u0441\u0442\u0440\u043e\u0457 \u0442\u0430 \u043f\u0430\u0440\u0430\u043b\u0435\u043b\u044c\u043d\u0456 \u043f\u043e\u0442\u043e\u043a\u0438",
     "lbl_workers": "\u041f\u0430\u0440\u0430\u043b\u0435\u043b\u044c\u043d\u0456 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430\u0446\u0456\u0457:",
     "lbl_docs": "Readme \u0442\u0430 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0438:",
@@ -2272,7 +2272,7 @@ UI_STRINGS = {
     "tab_dests": "2. \u76ee\u6807\u4e0e\u683c\u5f0f",
     "tab_tools": "3. \u8f6c\u6362\u5de5\u5177",
     "tab_bios": "BIOS \u4e0e\u6e38\u620f\u5e93\u540c\u6b65",
-    "tab_about": "\u5173\u4e8e 🌐",
+    "tab_about": "\u5173\u4e8e",
     "grp_targets": "\u76ee\u6807\u8bbe\u5907\u4e0e\u5e76\u884c\u4efb\u52a1\u6570",
     "lbl_workers": "\u5e76\u884c\u8f6c\u6362\u6570:",
     "lbl_docs": "\u8bf4\u660e\u4e0e\u6587\u6863:",
@@ -2385,16 +2385,43 @@ class RomSyncStudioApp(tk.Tk):
         return UI_STRINGS.get(lang, UI_STRINGS["en"]).get(key, UI_STRINGS["en"].get(key, key))
 
     def _on_language_change(self, event=None):
-        chosen_label = self.lang_combo_v.get()
+        chosen_label = event.widget.get() if event is not None else self.lang_combo_v.get()
         lang_code = next((c for c, lbl in LANG_CHOICES if lbl == chosen_label), "en")
+        if hasattr(self, "lang_combo_v"):
+            self.lang_combo_v.set(chosen_label)
+        if hasattr(self, "top_lang_v"):
+            self.top_lang_v.set(chosen_label)
         self.cfg_mgr.cfg["General"]["Language"] = lang_code
         self.cfg_mgr.save()
-        if messagebox.askyesno(self._t("msg_lang_title"), self._t("msg_lang_body")):
-            os.execl(sys.executable, sys.executable, *sys.argv)
+        cur_idx = 0
+        if hasattr(self, "nb"):
+            try:
+                cur_idx = self.nb.index(self.nb.select())
+            except Exception:
+                cur_idx = 0
+            self.nb.destroy()
+        if hasattr(self, "top_lang_bar"):
+            self.top_lang_bar.destroy()
+        self._build_ui()
+        try:
+            self.nb.select(cur_idx)
+        except Exception:
+            pass
 
     def _build_ui(self):
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True, padx=8, pady=8)
+        self.nb = nb
+
+        self.top_lang_bar = ttk.Frame(self)
+        ttk.Label(self.top_lang_bar, text="A/文").pack(side="left", padx=(0, 4))
+        cur_lang = self.cfg_mgr.cfg["General"].get("Language", "en").strip().lower()
+        cur_lang_lbl = next((lbl for c, lbl in LANG_CHOICES if c == cur_lang), "English")
+        self.top_lang_v = tk.StringVar(value=cur_lang_lbl)
+        top_cb = ttk.Combobox(self.top_lang_bar, textvariable=self.top_lang_v, values=[lbl for _, lbl in LANG_CHOICES], state="readonly", width=13)
+        top_cb.pack(side="left")
+        top_cb.bind("<<ComboboxSelected>>", self._on_language_change)
+        self.top_lang_bar.place(relx=1.0, x=-10, y=5, anchor="ne")
 
         self.tab_run = ttk.Frame(nb)
         self.tab_sources = ttk.Frame(nb)
