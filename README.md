@@ -17,13 +17,13 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
     <td valign="top">
       <ul>
         <li><strong>English</strong> (<code>en</code>)</li>
-        <li><strong>Espa?ol</strong> (<code>es</code>)</li>
-        <li><strong>Fran?ais</strong> (<code>fr</code>)</li>
+        <li><strong>Español</strong> (<code>es</code>)</li>
+        <li><strong>Français</strong> (<code>fr</code>)</li>
         <li><strong>Deutsch</strong> (<code>de</code>)</li>
-        <li><strong>Portugu?s</strong> (<code>pt</code>)</li>
-        <li><strong>???</strong> (<code>ja</code>)</li>
-        <li><strong>??????????</strong> (<code>uk</code>)</li>
-        <li><strong>????</strong> (<code>zh</code>)</li>
+        <li><strong>Português</strong> (<code>pt</code>)</li>
+        <li><strong>日本語</strong> (<code>ja</code>)</li>
+        <li><strong>Українська</strong> (<code>uk</code>)</li>
+        <li><strong>简体中文</strong> (<code>zh</code>)</li>
       </ul>
     </td>
     <td valign="top">
