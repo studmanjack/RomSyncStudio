@@ -2823,11 +2823,14 @@ class RomSyncStudioApp(tk.Tk):
         lang = self.cfg_mgr.cfg["General"].get("Language", "en").strip().lower()
         base = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(__file__).resolve().parent))
         cand = base / "docs" / f"USER_GUIDE_{lang}.html"
-        target = cand if cand.exists() else (base / "USER_GUIDE.html")
-        if target.exists():
-            webbrowser.open(target.as_uri())
+        if cand.exists():
+            webbrowser.open(cand.as_uri())
+        elif lang != "en" and not getattr(sys, "frozen", False):
+            webbrowser.open(f"https://github.io{GITHUB_REPO}/blob/main/docs/USER_GUIDE_{lang}.html")
+        elif (base / "USER_GUIDE.html").exists():
+            webbrowser.open((base / "USER_GUIDE.html").as_uri())
         else:
-            messagebox.showwarning("User Guide", "USER_GUIDE.html not found.")
+            webbrowser.open(f"https://github.com/{GITHUB_REPO}#readme")
 
     def _export_source(self):
         dest = filedialog.asksaveasfilename(defaultextension=".py", initialfile="RomSyncStudio_export.py", filetypes=[("Python Script", "*.py")])
