@@ -64,6 +64,46 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
 
 ---
 
+## R3C Companion Mode & Headless CLI Automation
+
+RomSyncStudio includes a built-in **R3C Companion Mode** (`--r3c-mode`) and a **Headless CLI Runner** (`--headless`) so it can operate either standalone or as an automated downstream deployment engine for **[R3C (ROM Compression Command Center)](https://github.com)**.
+
+### What R3C Companion Mode Does
+Enable **R3C Companion Mode** on the **Run & Sync** tab (or pass `--r3c-mode` on launch) when pointing RomSyncStudio at an R3C `Output` directory:
+* **Skips Re-Compression:** Trusts R3C's already-verified `.chd`, `.rvz`, `.cso`, `.wua`, `.xiso`, and `.dkey` outputs and syncs them directly without re-encoding.
+* **Ignores Quarantine & Recovery Directories:** Automatically excludes `0_R3C_QUARANTINE`, `_Recovered`, and `Phantom_WorkZones` so unverified dumps or 1G1R duplicates are never pushed to target devices.
+* **Preserves Multi-Disc Layouts:** Keeps R3C's `.m3u` playlists, `.hidden_discs/` subfolders, and `noload.txt` files intact for Batocera, ES-DE, EmuDeck, and RetroDECK.
+* **Syncs Scraped Metadata & Artwork:** Automatically transfers `gamelist.xml` and `media/` folders alongside your ROMs.
+
+### Headless CLI Usage
+Run RomSyncStudio without opening the Tkinter GUI—ideal for post-batch hooks, Windows Task Scheduler, or Linux `cron` jobs:
+
+```bash
+python3 RomSyncStudio.py --headless [OPTIONS]
+```
+
+| Flag | Description |
+| :--- | :--- |
+| `--headless` | Runs the sync pipeline directly in the terminal without initializing the GUI. |
+| `--r3c-mode` | Activates R3C Companion Mode (pass-through sync, `.hidden_discs` + `gamelist.xml` preservation, quarantine exclusions). |
+| `--source <PATH>` | Overrides the master source root directory (for example, `D:\R3C\Output`). |
+| `--targets <LIST>` | Comma-separated list of targets to sync (`batocera`, `pi`, `bazzite`, `ezflashomega`). Defaults to `active_targets` in `rom_sync_config.txt`. |
+| `--systems <LIST>` | Comma-separated system IDs to sync (for example, `psx,ps2,saturn,snes`). Defaults to all enabled systems. |
+| `--config <PATH>` | Uses a custom `rom_sync_config.txt` file instead of the default config in the app folder. |
+| `--dry-run` | Simulates transfers and prints what would be copied or upgraded without writing files. |
+| `--quiet` | Suppresses per-file progress lines, outputting only warnings, errors, and the final summary. |
+
+#### Example CLI Commands
+```bash
+# Preview an R3C Output sync without copying files
+python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run
+
+# Sync specific R3C-processed systems to Batocera and Bazzite
+python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --targets batocera,bazzite --systems psx,ps2,gamecube
+
+# Launch the GUI pre-configured in R3C Companion Mode
+python3 RomSyncStudio.py --r3c-mode
+```
 ## Quick Start
 
 ### Option 1: Standalone Executable (No Python Required)

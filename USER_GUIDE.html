@@ -1,9 +1,8 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RomSyncStudio ? User Guide</title>
+<title>RomSyncStudio User Guide</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2328; background: #ffffff; }
   h1, h2, h3, h4 { margin-top: 1.5em; color: #0969da; }
@@ -29,15 +28,15 @@
 <p>﻿# RomSyncStudio — Complete User Guide &amp; Reference Manual</p>
 <h2>Table of Contents</h2>
 <ol>
-<li><a href="#1-overview--supported-platforms">Overview &amp; Supported Platforms</a></li>
-<li><a href="#2-folder-structure--first-run-files">Folder Structure &amp; First-Run Files</a></li>
-<li><a href="#3-external-converter-tools-setup">External Converter Tools Setup</a></li>
-<li><a href="#4-step-by-step-configuration">Step-by-Step Configuration</a></li>
-<li><a href="#5-running-conversions--multi-target-sync">Running Conversions &amp; Multi-Target Sync</a></li>
-<li><a href="#6-system-specific-notes--best-practices">System-Specific Notes &amp; Best Practices</a></li>
-<li><a href="#7-bios-audit--logs">BIOS Audit &amp; Logs</a></li>
-<li><a href="#8-manual-configuration-txt--backups">Manual Configuration (.txt) &amp; Backups</a></li>
-<li><a href="#9-troubleshooting">Troubleshooting</a></li>
+<li>[Overview &amp; Supported Platforms](#1-overview--supported-platforms)</li>
+<li>[Folder Structure &amp; First-Run Files](#2-folder-structure--first-run-files)</li>
+<li>[External Converter Tools Setup](#3-external-converter-tools-setup)</li>
+<li>[Step-by-Step Configuration](#4-step-by-step-configuration)</li>
+<li>[Running Conversions &amp; Multi-Target Sync](#5-running-conversions--multi-target-sync)</li>
+<li>[System-Specific Notes &amp; Best Practices](#6-system-specific-notes--best-practices)</li>
+<li>[BIOS Audit &amp; Logs](#7-bios-audit--logs)</li>
+<li>[Manual Configuration (.txt) &amp; Backups](#8-manual-configuration-txt--backups)</li>
+<li>[Troubleshooting](#9-troubleshooting)</li>
 </ol>
 <hr>
 <h2>1. Overview &amp; Supported Platforms</h2>
@@ -63,7 +62,7 @@
 </ul>
 <h2>4. Step-by-Step Configuration</h2>
 <ul>
-<li><strong>Tab 1 — Sources &amp; Systems:</strong> Click <strong>Auto-Detect from Base Folder</strong> (or <strong>Browse</strong> on individual cartridge/home computer systems) to automatically detect system folders and optionally create <code>NEW</code> subfolders where missing. For CD/DVD systems stored in root folders, standard runs process incoming <code>.zip</code>, <code>.7z</code>, and <code>.rar</code> archives as well as uncompressed game folders (containing <code>.cue</code>, <code>.gdi</code>, <code>.iso</code>, or <code>.ccd</code> files)&mdash;automatically sanitizing non-ASCII characters in folder/file names and <code>.cue</code> sheets before <code>chdman</code> runs&mdash;while leaving existing <code>.chd</code>/<code>.rvz</code>/<code>.m3u</code> files untouched. Click <strong>Auto-Detect from Base Folder</strong> (e.g., <code>D:\ROMS</code>) or browse per system. Point cartridge systems to a <code>NEW</code> subfolder (<code>D:\ROMS\snes\NEW</code>) and point CD/DVD systems directly to their root folder (<code>D:\ROMS\saturn</code>) to avoid slow multi-GB moves. Toggle unused systems off inside the collapsible category drawers.</li>
+<li><strong>Tab 1 — Sources &amp; Systems:</strong> Click <strong>Auto-Detect from Base Folder</strong> (or <strong>Browse</strong> on individual cartridge/home computer systems) to automatically detect system folders and optionally create <code>NEW</code> subfolders where missing. For CD/DVD systems stored in root folders, standard runs process incoming <code>.zip</code>, <code>.7z</code>, and <code>.rar</code> archives as well as uncompressed game folders (containing <code>.cue</code>, <code>.gdi</code>, <code>.iso</code>, or <code>.ccd</code> files)—automatically sanitizing non-ASCII characters in folder/file names and <code>.cue</code> sheets before <code>chdman</code> runs—while leaving existing <code>.chd</code>/<code>.rvz</code>/<code>.m3u</code> files untouched. Click <strong>Auto-Detect from Base Folder</strong> (e.g., <code>D:\ROMS</code>) or browse per system. Point cartridge systems to a <code>NEW</code> subfolder (<code>D:\ROMS\snes\NEW</code>) and point CD/DVD systems directly to their root folder (<code>D:\ROMS\saturn</code>) to avoid slow multi-GB moves. Toggle unused systems off inside the collapsible category drawers.</li>
 <li><strong>Tab 2 — Destinations &amp; Formats:</strong> Configure <strong>Batocera</strong>, <strong>Raspberry Pi</strong>, <strong>Bazzite</strong>, and <strong>EZ-Flash Omega</strong> independently. The <strong>EZ-Flash Omega</strong> preset maps /GB, /GBC, /GBA, /NES, /SMS, /GG, /PCE, /SG, /MSX, /WS, /WSC, and /CHEAT/eng using uncompressed ROMs and SD Card pacing. Choose a preset (<code>Batocera</code>, <code>RetroPie</code>, <code>Recalbox</code>, <code>EmuDeck</code>, <code>RetroDECK</code>), pick <strong>Local/SMB</strong> or <strong>SSH/SCP</strong>, leave <strong>Medium</strong> on <code>Auto</code> for safe I/O pacing, and select each system&#x27;s target file format using the radio buttons.</li>
 <li><strong>Tab 3 — Converters:</strong> Verify tool paths, customize <strong>BigPEmu Menu Keys</strong> if needed, and click <strong>Save Converter Paths</strong>.</li>
 </ul>
@@ -125,19 +124,47 @@
 <li><strong>PCSX2 Cheat Merger, Renamer &amp; Installer:</strong> Point to a single <code>.pnach</code> file or an entire multi-pack cheat directory (e.g., <code>D:\CHEATS</code>). RomSyncStudio unifies <code>SERIAL_CRC.pnach</code> and <code>CRC.pnach</code> files by CRC, removes duplicate <code>patch=</code> memory entries, labels <code>[Widescreen]</code> and <code>[No-Interlace]</code> sections, and installs the clean files directly to <code>cheats/ps2/</code>.</li>
 <li><strong>EZ-Flash Omega Cheat Converter &amp; Renamer:</strong> Select any <code>.cht</code> file, its matching <code>.gba</code> ROM, and your EZ-Flash SD root to convert and install the cheat file automatically.</li>
 </ul>
-
 <h3>System-Aware Malware &amp; Disguised Archive Scrubber</h3>
 <ul>
-<li>Inspects archive headers prior to unpacking to block disguised Windows executables.</li>
-<li>Permanently overwrites and unlinks unsafe scripts or payloads inside console/handheld archives.</li>
-<li>Preserves legitimate <code>.exe</code>, <code>.bat</code>, and <code>.com</code> files for retro PC platforms.</li>
+<li>Inspects archive file headers prior to unpacking to catch disguised Windows executables.</li>
+<li>Permanently overwrites and unlinks unsafe scripts or executable payloads inside console/handheld archives.</li>
+<li>Leaves legitimate <code>.exe</code>, <code>.bat</code>, and <code>.com</code> files untouched for DOS, ScummVM, Windows 3.1/9x, and retro PC systems.</li>
 </ul>
-
 <h3>No-Intro / Redump DAT Audit, CHD Decompress &amp; Auto-Rename</h3>
 <ul>
 <li>Parses standard No-Intro and Redump <code>.dat</code> XML files (SHA-1, MD5, CRC32 + size).</li>
 <li>Decompresses <code>.chd</code> files back to <code>.cue</code>/<code>.bin</code> or <code>.iso</code> via <code>chdman</code> to verify raw disc hashes.</li>
-<li>Supports renaming <code>.chd</code> files in-place or keeping decompressed <code>.cue</code>/<code>.bin</code> or <code>.iso</code> files, with a Dry Run preview toggle.</li>
+<li>Supports verifying and renaming <code>.chd</code> files in-place or keeping the decompressed <code>.cue</code>/<code>.bin</code> / <code>.iso</code> files, with a Dry Run preview toggle.</li>
+<hr>
+</ul>
+<h2>R3C Companion Mode &amp; Headless CLI Automation</h2>
+<p><strong>R3C Companion Mode</strong> allows RomSyncStudio to consume the pre-verified <code>Output</code> library generated by <strong>R3C (ROM Compression Command Center)</strong> without re-encoding or disturbing R3C&#x27;s folder and metadata structure.</p>
+<h3>Enabling R3C Companion Mode</h3>
+<ul>
+<li><strong>In the GUI:</strong> Tick <strong>R3C Companion Mode</strong> on the <strong>Run &amp; Sync</strong> tab (next to <em>Readmes &amp; Docs</em>). Your preference is saved automatically to <code>rom_sync_config.txt</code> (<code>r3c_mode = true</code>) and adds <code>[R3C Mode]</code> to the window title.</li>
+<li><strong>Via Command Line:</strong> Pass <code>--r3c-mode</code> when launching <code>RomSyncStudio.py</code>.</li>
+</ul>
+<h3>Behavior When Active</h3>
+<ol>
+<li><strong>Pass-Through Sync (No Re-Compression):</strong> Trusts R3C&#x27;s already-compressed <code>.chd</code>, <code>.rvz</code>, <code>.cso</code>, <code>.wua</code>, <code>.xiso</code>, and <code>.dkey</code> outputs and transfers them directly.</li>
+<li><strong>Automatic Quarantine Filtering:</strong> Ignores <code>0_R3C_QUARANTINE</code>, <code>_Recovered</code>, and <code>Phantom_WorkZones</code> so failed dumps or 1G1R duplicates are never copied to target devices.</li>
+<li><strong>Multi-Disc Layout Preservation:</strong> Keeps R3C&#x27;s <code>.m3u</code> playlists, <code>.hidden_discs/</code> subfolders, and <code>noload.txt</code> files intact for Batocera, ES-DE, EmuDeck, and RetroDECK.</li>
+<li><strong>Metadata &amp; Artwork Sync:</strong> Automatically copies <code>gamelist.xml</code> and <code>media/</code> folders alongside your ROMs.</li>
+</ol>
+<h3>Headless CLI Flags</h3>
+<p>Run automated syncs from Windows Task Scheduler, Linux <code>cron</code>, or R3C post-batch hooks without opening the GUI:</p>
+<pre><code>
+python3 RomSyncStudio.py --headless --r3c-mode --source &quot;D:\R3C\Output&quot; [OPTIONS]
+</code></pre>
+<ul>
+<li><code>--headless</code>: Executes the sync pipeline in the terminal without launching Tkinter.</li>
+<li><code>--r3c-mode</code>: Enables R3C Companion Mode pass-through behavior.</li>
+<li><code>--source &lt;PATH&gt;</code>: Overrides the master source root directory (e.g., <code>D:\R3C\Output</code>).</li>
+<li><code>--targets &lt;LIST&gt;</code>: Comma-separated destinations (<code>batocera</code>, <code>pi</code>, <code>bazzite</code>, <code>ezflashomega</code>).</li>
+<li><code>--systems &lt;LIST&gt;</code>: Comma-separated system IDs (<code>psx,ps2,saturn,snes</code>).</li>
+<li><code>--config &lt;PATH&gt;</code>: Path to a custom <code>rom_sync_config.txt</code>.</li>
+<li><code>--dry-run</code>: Previews transfers without copying or deleting files.</li>
+<li><code>--quiet</code>: Prints only warnings, errors, and the final summary.</li>
 </ul>
 </body>
 </html>

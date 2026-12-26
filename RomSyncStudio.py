@@ -1,4 +1,5 @@
 ﻿#!/usr/bin/env python3
+import argparse
 import base64
 import configparser
 import hashlib
@@ -1786,6 +1787,8 @@ UI_STRINGS = {
     "grp_targets": "Target Destinations & Parallel Workers",
     "lbl_workers": "Parallel Conversions:",
     "lbl_docs": "Readmes & Docs:",
+    "chk_r3c_mode": "R3C-Begleitmodus",
+    "chk_r3c_mode": "R3C Companion Mode",
     "grp_systems": "Systems to Process in This Run",
     "btn_start": "Start Processing & Sync",
     "rem_pbp": "Reminder: PlayStation 1 .pbp EBOOTs belong in 'psx', not 'psp' when emulating.",
@@ -1856,6 +1859,7 @@ UI_STRINGS = {
     "grp_targets": "Destinos y Trabajadores en Paralelo",
     "lbl_workers": "Conversiones en paralelo:",
     "lbl_docs": "L\u00e9ame y Docs:",
+    "chk_r3c_mode": "Modo Compa\u00f1ero R3C",
     "grp_systems": "Sistemas a procesar en esta ejecuci\u00f3n",
     "btn_start": "Iniciar Procesamiento y Sincronizaci\u00f3n",
     "rem_pbp": "Recordatorio: Los EBOOT .pbp de PS1 van en 'psx', no en 'psp'.",
@@ -1926,6 +1930,7 @@ UI_STRINGS = {
     "grp_targets": "Destinations Cibles & Processus Parall\u00e8les",
     "lbl_workers": "Conversions parall\u00e8les :",
     "lbl_docs": "Lisez-moi & Docs :",
+    "chk_r3c_mode": "Mode Compagnon R3C",
     "grp_systems": "Syst\u00e8mes \u00e0 traiter lors de cette ex\u00e9cution",
     "btn_start": "Lancer le traitement et la synchro",
     "rem_pbp": "Rappel : Les EBOOT PS1 .pbp vont dans 'psx', pas dans 'psp'.",
@@ -2066,6 +2071,7 @@ UI_STRINGS = {
     "grp_targets": "Destinos e Tarefas Paralelas",
     "lbl_workers": "Convers\u00f5es paralelas:",
     "lbl_docs": "Leiame e Docs:",
+    "chk_r3c_mode": "Modo Complementar R3C",
     "grp_systems": "Sistemas para processar nesta execu\u00e7\u00e3o",
     "btn_start": "Iniciar Processamento e Sincroniza\u00e7\u00e3o",
     "rem_pbp": "Lembrete: EBOOTs .pbp de PS1 pertencem a 'psx', n\u00e3o 'psp'.",
@@ -2136,6 +2142,7 @@ UI_STRINGS = {
     "grp_targets": "\u51fa\u529b\u5148\u3068\u4e26\u5217\u30ef\u30fc\u30ab\u30fc\u6570",
     "lbl_workers": "\u4e26\u5217\u5909\u63db\u6570:",
     "lbl_docs": "Readme\u3068\u30c9\u30ad\u30e5\u30e1\u30f3\u30c8:",
+    "chk_r3c_mode": "R3C\u9023\u643a\u30e2\u30fc\u30c9",
     "grp_systems": "\u4eca\u56de\u51e6\u7406\u3059\u308b\u30b7\u30b9\u30c6\u30e0",
     "btn_start": "\u5909\u63db\u3068\u540c\u671f\u3092\u958b\u59cb",
     "rem_pbp": "\u6ce8\u610f: PS1\u306e.pbp EBOOT\u306f'psp'\u3067\u306f\u306a\u304f'psx'\u30d5\u30a9\u30eb\u30c0\u306b\u914d\u7f6e\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
@@ -2206,6 +2213,7 @@ UI_STRINGS = {
     "grp_targets": "\u0426\u0456\u043b\u044c\u043e\u0432\u0456 \u043f\u0440\u0438\u0441\u0442\u0440\u043e\u0457 \u0442\u0430 \u043f\u0430\u0440\u0430\u043b\u0435\u043b\u044c\u043d\u0456 \u043f\u043e\u0442\u043e\u043a\u0438",
     "lbl_workers": "\u041f\u0430\u0440\u0430\u043b\u0435\u043b\u044c\u043d\u0456 \u043a\u043e\u043d\u0432\u0435\u0440\u0442\u0430\u0446\u0456\u0457:",
     "lbl_docs": "Readme \u0442\u0430 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0438:",
+    "chk_r3c_mode": "\u0420\u0435\u0436\u0438\u043c \u0441\u0443\u043f\u0443\u0442\u043d\u0438\u043a\u0430 R3C",
     "grp_systems": "\u0421\u0438\u0441\u0442\u0435\u043c\u0438 \u0434\u043b\u044f \u043e\u0431\u0440\u043e\u0431\u043a\u0438 \u0432 \u0446\u044c\u043e\u043c\u0443 \u0437\u0430\u043f\u0443\u0441\u043a\u0443",
     "btn_start": "\u041f\u043e\u0447\u0430\u0442\u0438 \u043e\u0431\u0440\u043e\u0431\u043a\u0443 \u0442\u0430 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044e",
     "rem_pbp": "\u041d\u0430\u0433\u0430\u0434\u0443\u0432\u0430\u043d\u043d\u044f: EBOOT .pbp \u0434\u043b\u044f PS1 \u043f\u043e\u0442\u0440\u0456\u0431\u043d\u043e \u0440\u043e\u0437\u043c\u0456\u0449\u0443\u0432\u0430\u0442\u0438 \u0432 'psx', \u0430 \u043d\u0435 \u0432 'psp'.",
@@ -2276,6 +2284,7 @@ UI_STRINGS = {
     "grp_targets": "\u76ee\u6807\u8bbe\u5907\u4e0e\u5e76\u884c\u4efb\u52a1\u6570",
     "lbl_workers": "\u5e76\u884c\u8f6c\u6362\u6570:",
     "lbl_docs": "\u8bf4\u660e\u4e0e\u6587\u6863:",
+    "chk_r3c_mode": "R3C \u534f\u540c\u6a21\u5f0f",
     "grp_systems": "\u672c\u6b21\u5904\u7406\u7684\u7cfb\u7edf",
     "btn_start": "\u5f00\u59cb\u5904\u7406\u5e76\u540c\u6b65",
     "rem_pbp": "\u63d0\u793a\uff1aPS1 \u7684 .pbp EBOOT \u6587\u4ef6\u5e94\u653e\u5165 'psx'\uff0c\u800c\u975e 'psp'\u3002",
@@ -2339,11 +2348,14 @@ UI_STRINGS = {
 }
 
 class RomSyncStudioApp(tk.Tk):
-    def __init__(self):
+    def __init__(self, config_override: str | None = None, r3c_mode: bool = False):
         super().__init__()
-        self.title("RomSyncStudio - Portable Multi-Target ROM Processor")
+        self.cfg_mgr = ConfigManager(pathlib.Path(config_override)) if config_override else ConfigManager()
+        if r3c_mode or self.cfg_mgr.cfg["General"].get("r3c_mode", "").strip().lower() in ("1", "true", "yes"):
+            apply_r3c_mode(self.cfg_mgr)
+        is_r3c = self.cfg_mgr.cfg["General"].get("r3c_mode", "").strip().lower() in ("1", "true", "yes")
+        self.title("RomSyncStudio - Portable Multi-Target ROM Processor" + (" [R3C Mode]" if is_r3c else ""))
         self.geometry("980x700")
-        self.cfg_mgr = ConfigManager()
         self.log_lines = []
         self._active_log_fh = None
         self._log_lock = threading.Lock()
@@ -2472,7 +2484,9 @@ class RomSyncStudioApp(tk.Tk):
         cur_ra = self.cfg_mgr.cfg["General"].get("readme_action", "ask")
         matched_ra = next((o for o in readme_opts if o.startswith(cur_ra)), readme_opts[0])
         self.readme_act_var.set(matched_ra)
-        ttk.Combobox(top, textvariable=self.readme_act_var, values=readme_opts, state="readonly", width=36).grid(row=2, column=1, columnspan=3, sticky="w", padx=4)
+        ttk.Combobox(top, textvariable=self.readme_act_var, values=readme_opts, state="readonly", width=36).grid(row=2, column=1, columnspan=2, sticky="w", padx=4)
+        self.r3c_mode_var = tk.BooleanVar(value=(self.cfg_mgr.cfg["General"].get("r3c_mode", "").strip().lower() in ("1", "true", "yes")))
+        ttk.Checkbutton(top, text=self._t("chk_r3c_mode"), variable=self.r3c_mode_var, command=self._on_r3c_mode_toggle).grid(row=2, column=3, columnspan=2, sticky="w", padx=8)
 
         note = "Note: Running more conversions at once finishes faster, though lower-RAM PCs may slow down or run out of memory on large disc images. Max 1 disc system runs on '2', and max 2 disc systems on '3' (paired with non-blocking cartridge slots)."
         note_lbl = ttk.Label(top, text=note, wraplength=880, foreground="#555")
@@ -3461,6 +3475,15 @@ class RomSyncStudioApp(tk.Tk):
         self.wait_window(dlg)
         return d_var.get(), del_var.get()
 
+    def _on_r3c_mode_toggle(self):
+        enabled = self.r3c_mode_var.get()
+        self.cfg_mgr.cfg["General"]["r3c_mode"] = "true" if enabled else "false"
+        if enabled:
+            apply_r3c_mode(self.cfg_mgr)
+        self.cfg_mgr.save()
+        self.title("RomSyncStudio - Portable Multi-Target ROM Processor" + (" [R3C Mode]" if enabled else ""))
+        self.log(f"[CONFIG] R3C Companion Mode {'ENABLED' if enabled else 'DISABLED'}.")
+
     def start_pipeline(self):
         targets = [k for k, v in self.target_vars.items() if v.get()]
         systems = [s for s, v in self.run_sys_vars.items() if v.get()]
@@ -3486,21 +3509,59 @@ class RomSyncStudioApp(tk.Tk):
         self.log(f"RUN STARTED | Targets: {', '.join(targets)} | Systems: {len(systems)}")
         self.log(f"Master verbose log: {log_path}")
         self.log("=" * 75)
+        r3c_active = self.cfg_mgr.cfg["General"].get("r3c_mode", "").strip().lower() in ("1", "true", "yes")
+        if r3c_active:
+            self.log("[R3C MODE] Pass-through enabled: skipping re-compression, preserving .hidden_discs/noload.txt, and syncing gamelist.xml + media/.")
+
         try:
-            tasks = []
-            for t in targets:
-                p_meta = TARGET_PRESETS[t].get(self.cfg_mgr.cfg[f"Target_{t}"].get("preset", ""), {})
-                allowed = p_meta.get("allowed_systems")
-                for s in systems:
-                    if allowed and s not in allowed:
-                        self.log(f"[SKIP] {t.upper()}: '{s}' not supported on this device")
-                        continue
-                    default_ez = {"gba": ".gba", "gb": ".gb", "gbc": ".gbc", "nes": ".nes"}.get(s, SYSTEM_CATALOG[s]["default_fmt"])
-                    fmt_val = default_ez if t == "ezflashomega" else self.cfg_mgr.cfg[f"Target_{t}"].get(f"fmt.{s}", SYSTEM_CATALOG[s]["default_fmt"])
-                    tasks.append((t, s, fmt_val))
-            self._set_progress(0, f"Starting {len(tasks)} job(s)...")
-            results, consumed_sources, conv_errors = run_parallel_conversions(tasks, self.cfg_mgr, stage_root, self.log, status_cb=self._set_progress)
-            all_errors.extend(conv_errors)
+            results = {}
+            consumed_sources = set()
+            if r3c_active:
+                self._set_progress(10, "R3C Mode: scanning pre-verified library...")
+                r3c_skip_dirs = {"new", "images", "videos", "manuals", "imgs", "patch", "patches", "media"} | R3C_IGNORED_DIRS
+                r3c_skip_exts = {".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".nfo", ".dat", ".bak", ".py", ".pyw", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db"}
+                for t in targets:
+                    p_meta = TARGET_PRESETS[t].get(self.cfg_mgr.cfg[f"Target_{t}"].get("preset", ""), {})
+                    allowed = p_meta.get("allowed_systems")
+                    for s in systems:
+                        if allowed and s not in allowed:
+                            self.log(f"[SKIP] {t.upper()}: '{s}' not supported on this device")
+                            continue
+                        src_str = self.cfg_mgr.cfg["Sources"].get(s, "").strip()
+                        if not src_str:
+                            continue
+                        src_p = pathlib.Path(src_str)
+                        base_sys_dir = src_p.parent if src_p.name.lower() == "new" else src_p
+                        if not base_sys_dir.is_dir():
+                            continue
+                        cands = []
+                        for item in sorted(base_sys_dir.iterdir()):
+                            if item.name.startswith((".", "_")):
+                                continue
+                            if item.is_dir():
+                                if item.name.lower() not in r3c_skip_dirs and (item.suffix.lower() in {".m3u", ".ps3"} or s in {"wiiu", "ps3"}):
+                                    cands.append(item)
+                                continue
+                            if item.suffix.lower() in r3c_skip_exts:
+                                continue
+                            cands.append(item)
+                        if cands:
+                            results[(t, s)] = cands
+            else:
+                tasks = []
+                for t in targets:
+                    p_meta = TARGET_PRESETS[t].get(self.cfg_mgr.cfg[f"Target_{t}"].get("preset", ""), {})
+                    allowed = p_meta.get("allowed_systems")
+                    for s in systems:
+                        if allowed and s not in allowed:
+                            self.log(f"[SKIP] {t.upper()}: '{s}' not supported on this device")
+                            continue
+                        default_ez = {"gba": ".gba", "gb": ".gb", "gbc": ".gbc", "nes": ".nes"}.get(s, SYSTEM_CATALOG[s]["default_fmt"])
+                        fmt_val = default_ez if t == "ezflashomega" else self.cfg_mgr.cfg[f"Target_{t}"].get(f"fmt.{s}", SYSTEM_CATALOG[s]["default_fmt"])
+                        tasks.append((t, s, fmt_val))
+                self._set_progress(0, f"Starting {len(tasks)} job(s)...")
+                results, consumed_sources, conv_errors = run_parallel_conversions(tasks, self.cfg_mgr, stage_root, self.log, status_cb=self._set_progress)
+                all_errors.extend(conv_errors)
 
             for t_key in targets:
                 t_cfg = dict(self.cfg_mgr.cfg[f"Target_{t_key}"])
@@ -3508,12 +3569,11 @@ class RomSyncStudioApp(tk.Tk):
                 med = detect_storage_medium(t_cfg.get("base_roms_path", ""), t_cfg.get("mode", "Local/SMB")) if t_cfg.get("medium") == "Auto" else t_cfg.get("medium", "External HDD")
                 pacing = MEDIUM_PACING[med]
                 self.log(f"[TRANSFER] Target={t_key.upper()} | Medium={med} | Pacing={pacing['bwlimit_kbps']} KB/s")
-
                 for sys_id in systems:
                     staged = results.get((t_key, sys_id), [])
                     if not staged:
                         continue
-                    if SYSTEM_CATALOG[sys_id].get("m3u"):
+                    if not r3c_active and SYSTEM_CATALOG[sys_id].get("m3u"):
                         staged = build_m3u_sets(staged, stage_root / t_key / sys_id, preset_meta["m3u_style"])
                     mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
                     if preset_meta.get("folder_case") == "upper":
@@ -3533,12 +3593,40 @@ class RomSyncStudioApp(tk.Tk):
                         dupe_act, del_old = box["ans"]
 
                     queue = list(brand_new) + [f for f, _ in upgrades] + ([f for f, _ in dupes] if dupe_act == "overwrite" else [])
+                    if r3c_active:
+                        extra_dirs = set()
+                        for item in queue:
+                            if item.suffix.lower() == ".m3u" and item.is_file():
+                                for line in item.read_text(encoding="utf-8", errors="ignore").splitlines():
+                                    rel = line.strip().replace("\\", "/")
+                                    if "/" in rel:
+                                        sub_folder = item.parent / rel.split("/")[0]
+                                        if sub_folder.is_dir():
+                                            extra_dirs.add(sub_folder)
+                        for d in sorted(extra_dirs):
+                            self.log(f"[R3C MULTI-DISC] Syncing {mapped_sys}/{d.name}")
+                            if not transfer_item(t_cfg, d, dst_sys_dir, pacing):
+                                all_errors.append(f"[{t_key}/{mapped_sys}] Failed syncing multi-disc folder {d.name}")
                     for idx_q, item in enumerate(queue, 1):
                         self._set_progress(100, f"Transferring {t_key.upper()}/{mapped_sys}: {item.name} ({idx_q}/{len(queue)})")
                         if transfer_item(t_cfg, item, dst_sys_dir, pacing):
                             self.log(f"[OK] {t_key.upper()}/{mapped_sys}: {item.name}")
                         else:
                             all_errors.append(f"[{t_key}/{mapped_sys}] Failed transferring {item.name}")
+
+                    if r3c_active:
+                        src_str = self.cfg_mgr.cfg["Sources"].get(sys_id, "").strip()
+                        if src_str:
+                            src_p = pathlib.Path(src_str)
+                            base_sys_dir = src_p.parent if src_p.name.lower() == "new" else src_p
+                            gl_xml = base_sys_dir / "gamelist.xml"
+                            if gl_xml.is_file() and transfer_item(t_cfg, gl_xml, dst_sys_dir, pacing):
+                                self.log(f"[R3C METADATA] Synced {mapped_sys}/gamelist.xml")
+                            for media_name in ("media", "images", "videos", "manuals"):
+                                m_dir = base_sys_dir / media_name
+                                if m_dir.is_dir() and transfer_item(t_cfg, m_dir, dst_sys_dir, pacing):
+                                    self.log(f"[R3C MEDIA] Synced {mapped_sys}/{media_name}/")
+
                     if del_old and upgrades:
                         old_rels = [r for _, rlist in upgrades for r in rlist]
                         delete_remote_old_files(t_cfg, dst_sys_dir, old_rels)
@@ -3650,9 +3738,203 @@ class RomSyncStudioApp(tk.Tk):
             self.after(0, lambda: self.start_btn.config(state="normal"))
 
 
+R3C_IGNORED_DIRS = {"0_r3c_quarantine", "_recovered", "phantom_workzones", ".hidden_discs", ".hidden"}
+
+
+def parse_cli_args():
+    parser = argparse.ArgumentParser(
+        description="RomSyncStudio - Cross-Platform ROM, Save & Cheat Sync Engine"
+    )
+    parser.add_argument("--headless", action="store_true", help="Run sync in terminal without opening GUI.")
+    parser.add_argument("--r3c-mode", action="store_true", help="Enable R3C Companion Mode.")
+    parser.add_argument("--config", type=str, default=None, help="Path to custom rom_sync_config.txt.")
+    parser.add_argument("--source", type=str, default=None, help="Override master source root (e.g., D:\\R3C\\Output).")
+    parser.add_argument("--targets", type=str, default=None, help="Comma-separated targets (e.g., batocera,bazzite).")
+    parser.add_argument("--systems", type=str, default=None, help="Comma-separated system IDs (e.g., psx,ps2,snes).")
+    parser.add_argument("--dry-run", action="store_true", help="Preview sync operations without writing files.")
+    parser.add_argument("--quiet", action="store_true", help="Only print warnings, errors, and summary.")
+    return parser.parse_args()
+
+
+def apply_r3c_mode(cfg_mgr: ConfigManager, source_root: str | None = None) -> None:
+    """Configures ConfigManager in-memory to consume R3C Output folders cleanly."""
+    cfg_mgr.cfg["General"]["r3c_mode"] = "true"
+    if source_root:
+        root_p = pathlib.Path(source_root).resolve()
+        if root_p.is_dir():
+            for sub in sorted(root_p.iterdir()):
+                if not sub.is_dir():
+                    continue
+                low = sub.name.lower()
+                if low in R3C_IGNORED_DIRS:
+                    continue
+                sys_id = low if low in SYSTEM_CATALOG else FOLDER_ALIASES.get(low)
+                if sys_id:
+                    cfg_mgr.cfg["Sources"][sys_id] = str(sub)
+                    cfg_mgr.cfg["SystemsEnabled"][sys_id] = "true"
+
+
+def run_headless_sync(args) -> int:
+    """Executes library sync directly from CLI without initializing Tkinter."""
+    cfg_path = pathlib.Path(args.config).resolve() if args.config else CONFIG_FILE
+    if not cfg_path.exists():
+        print(f"[ERROR] Config file not found: {cfg_path}", file=sys.stderr)
+        return 2
+
+    cfg_mgr = ConfigManager(cfg_path)
+    r3c_active = args.r3c_mode or cfg_mgr.cfg["General"].get("r3c_mode", "").strip().lower() in ("1", "true", "yes")
+
+    if r3c_active:
+        apply_r3c_mode(cfg_mgr, source_root=args.source)
+    elif args.source:
+        root_p = pathlib.Path(args.source).resolve()
+        if root_p.is_dir():
+            for sub in sorted(root_p.iterdir()):
+                if sub.is_dir():
+                    low = sub.name.lower()
+                    sys_id = low if low in SYSTEM_CATALOG else FOLDER_ALIASES.get(low)
+                    if sys_id:
+                        new_sub = next((d for d in sub.iterdir() if d.is_dir() and d.name.lower() == "new"), None)
+                        cfg_mgr.cfg["Sources"][sys_id] = str(new_sub if (SYSTEM_CATALOG[sys_id]["kind"] == "cart" and new_sub) else sub)
+
+    targets = (
+        [t.strip().lower() for t in args.targets.split(",") if t.strip() in TARGET_PRESETS]
+        if args.targets
+        else [t.strip().lower() for t in cfg_mgr.cfg["General"].get("active_targets", "batocera").split(",") if t.strip() in TARGET_PRESETS]
+    )
+    if not targets:
+        print("[ERROR] No valid targets selected.", file=sys.stderr)
+        return 2
+
+    selected_systems = (
+        [s.strip().lower() for s in args.systems.split(",") if s.strip() in SYSTEM_CATALOG]
+        if args.systems
+        else [s for s in SYSTEM_CATALOG if cfg_mgr.cfg["SystemsEnabled"].getboolean(s, True)]
+    )
+
+    def cli_log(msg: str, level: str = "INFO"):
+        if args.quiet and level not in ("WARN", "ERROR", "SUMMARY"):
+            return
+        print(f"[{level}] {msg}", flush=True)
+
+    mode_tag = " [R3C MODE]" if r3c_active else ""
+    dry_tag = " [DRY RUN]" if args.dry_run else ""
+    cli_log(f"Starting headless sync{mode_tag}{dry_tag} | Targets: {', '.join(targets)}", "SUMMARY")
+
+    skip_dirs = {"new", "images", "videos", "manuals", "imgs", "patch", "patches", "media"} | R3C_IGNORED_DIRS
+    skip_exts = {".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".nfo", ".dat", ".bak", ".py", ".pyw", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db"}
+    raw_arch_exts = {".7z", ".rar"}
+    copied = skipped = errors = 0
+
+    try:
+        for t_key in targets:
+            t_cfg = dict(cfg_mgr.cfg[f"Target_{t_key}"])
+            if not t_cfg.get("base_roms_path", "").strip():
+                cli_log(f"Target '{t_key}' has no base_roms_path configured; skipping.", "WARN")
+                continue
+
+            preset_meta = TARGET_PRESETS[t_key].get(t_cfg.get("preset", ""), {"aliases": {}, "m3u_style": "hidden_folder"})
+            allowed = preset_meta.get("allowed_systems")
+            med = detect_storage_medium(t_cfg.get("base_roms_path", ""), t_cfg.get("mode", "Local/SMB")) if t_cfg.get("medium") == "Auto" else t_cfg.get("medium", "External HDD")
+            pacing = MEDIUM_PACING[med]
+
+            for sys_id in selected_systems:
+                if allowed and sys_id not in allowed:
+                    continue
+                src_str = cfg_mgr.cfg["Sources"].get(sys_id, "").strip()
+                if not src_str:
+                    continue
+                src_p = pathlib.Path(src_str)
+                base_sys_dir = src_p.parent if src_p.name.lower() == "new" else src_p
+                if not base_sys_dir.is_dir():
+                    continue
+
+                candidates = []
+                for item in sorted(base_sys_dir.iterdir()):
+                    if item.name.startswith((".", "_")):
+                        continue
+                    if item.is_dir():
+                        if item.name.lower() not in skip_dirs and (item.suffix.lower() in {".m3u", ".ps3"} or sys_id in {"wiiu", "ps3"}):
+                            candidates.append(item)
+                        continue
+                    ext = item.suffix.lower()
+                    if ext in skip_exts or (SYSTEM_CATALOG[sys_id]["kind"] == "disc" and ext in raw_arch_exts):
+                        continue
+                    candidates.append(item)
+
+                if not candidates:
+                    continue
+
+                mapped_sys = preset_meta["aliases"].get(sys_id, sys_id)
+                if preset_meta.get("folder_case") == "upper":
+                    mapped_sys = mapped_sys.upper()
+                dst_sys_dir = t_cfg.get(f"dir.{sys_id}", "").strip() or f"{t_cfg['base_roms_path'].rstrip('/\\')}/{mapped_sys}"
+
+                inv = scan_destination_inventory(t_cfg, dst_sys_dir)
+                brand_new, dupes, upgrades = classify_transfers(candidates, inv)
+                skipped += len(dupes)
+                queue = list(brand_new) + [f for f, _ in upgrades]
+                if not queue:
+                    continue
+
+                cli_log(f"{t_key.upper()}/{mapped_sys}: {len(brand_new)} new, {len(upgrades)} upgrade(s), {len(dupes)} up-to-date")
+                if args.dry_run:
+                    for item in queue:
+                        cli_log(f"[DRY-RUN] Would transfer {mapped_sys}/{item.name}")
+                        copied += 1
+                    continue
+
+                extra_dirs = set()
+                for item in queue:
+                    if item.suffix.lower() == ".m3u" and item.is_file():
+                        for line in item.read_text(encoding="utf-8", errors="ignore").splitlines():
+                            rel = line.strip().replace("\\", "/")
+                            if "/" in rel:
+                                sub_folder = item.parent / rel.split("/")[0]
+                                if sub_folder.is_dir():
+                                    extra_dirs.add(sub_folder)
+
+                for d in sorted(extra_dirs):
+                    if not transfer_item(t_cfg, d, dst_sys_dir, pacing):
+                        errors += 1
+                        cli_log(f"Failed syncing multi-disc folder {mapped_sys}/{d.name}", "ERROR")
+
+                for item in queue:
+                    if transfer_item(t_cfg, item, dst_sys_dir, pacing):
+                        copied += 1
+                        cli_log(f"[OK] {mapped_sys}/{item.name}")
+                    else:
+                        errors += 1
+                        cli_log(f"Failed transferring {mapped_sys}/{item.name}", "ERROR")
+
+                if r3c_active:
+                    gl_xml = base_sys_dir / "gamelist.xml"
+                    if gl_xml.is_file():
+                        transfer_item(t_cfg, gl_xml, dst_sys_dir, pacing)
+                    for media_name in ("media", "images", "videos", "manuals"):
+                        m_dir = base_sys_dir / media_name
+                        if m_dir.is_dir():
+                            transfer_item(t_cfg, m_dir, dst_sys_dir, pacing)
+
+                for ee in sync_system_extra_paths(sys_id, t_key, cfg_mgr, t_cfg, pacing, cli_log):
+                    errors += 1
+                    cli_log(ee, "ERROR")
+
+        cli_log(f"Sync complete: {copied} transferred, {skipped} skipped, {errors} error(s).", "SUMMARY")
+        return 1 if errors > 0 else 0
+    except Exception as exc:
+        print(f"[FATAL] Unhandled headless sync exception: {exc}", file=sys.stderr)
+        return 1
+
+
 if __name__ == "__main__":
-    app = RomSyncStudioApp()
-    app.mainloop()
+    cli_args = parse_cli_args()
+    if cli_args.headless:
+        sys.exit(run_headless_sync(cli_args))
+    else:
+        app = RomSyncStudioApp(config_override=cli_args.config, r3c_mode=cli_args.r3c_mode)
+        app.mainloop()
+
 
 
 
