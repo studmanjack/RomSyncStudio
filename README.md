@@ -1,5 +1,7 @@
 ﻿# RomSyncStudio
 
+🌐 **Languages:** [English](README.md) | [Español](docs/README_es.md) | [Français](docs/README_fr.md) | [Deutsch](docs/README_de.md) | [Português](docs/README_pt.md) | [日本語](docs/README_ja.md) | [Українська](docs/README_uk.md) | [简体中文](docs/README_zh.md)
+
 **RomSyncStudio** is a portable, cross-platform GUI utility for batch-converting, verifying, deduplicating, and syncing retro video game ROMs, home computer disks, and optical disc images to **Batocera**, **Raspberry Pi** (Batocera / RetroPie / Recalbox), **Bazzite** (EmuDeck / RetroDECK), and **EZ-Flash Omega / Definitive Edition**.
 
 It runs completely cold on **Python 3.10+** using only the Python standard library (`tkinter`), or as a standalone single-file executable on **Windows, Linux, and macOS (`x86_64` & `ARM64`)**.

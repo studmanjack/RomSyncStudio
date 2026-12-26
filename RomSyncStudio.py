@@ -1843,7 +1843,8 @@ UI_STRINGS = {
     "grp_lang": "Interface Language",
     "lbl_lang": "Language:",
     "msg_lang_title": "Language Updated",
-    "msg_lang_body": "Language preference saved. Restart RomSyncStudio now to apply the new language?"
+    "msg_lang_body": "Language preference saved. Restart RomSyncStudio now to apply the new language?",
+    "btn_user_guide": "Open User Guide"
   },
   "es": {
     "tab_run": "Ejecutar y Sincronizar",
@@ -1912,7 +1913,8 @@ UI_STRINGS = {
     "grp_lang": "Idioma de la interfaz",
     "lbl_lang": "Idioma:",
     "msg_lang_title": "Idioma actualizado",
-    "msg_lang_body": "Preferencia de idioma guardada. \u00bfReiniciar RomSyncStudio ahora para aplicar el nuevo idioma?"
+    "msg_lang_body": "Preferencia de idioma guardada. \u00bfReiniciar RomSyncStudio ahora para aplicar el nuevo idioma?",
+    "btn_user_guide": "Abrir Gu\u00eda de Usuario"
   },
   "fr": {
     "tab_run": "Ex\u00e9cuter & Sync",
@@ -1981,7 +1983,8 @@ UI_STRINGS = {
     "grp_lang": "Langue de l'interface",
     "lbl_lang": "Langue :",
     "msg_lang_title": "Langue mise \u00e0 jour",
-    "msg_lang_body": "Langue enregistr\u00e9e. Red\u00e9marrer RomSyncStudio maintenant pour appliquer la nouvelle langue ?"
+    "msg_lang_body": "Langue enregistr\u00e9e. Red\u00e9marrer RomSyncStudio maintenant pour appliquer la nouvelle langue ?",
+    "btn_user_guide": "Ouvrir le Guide d'Utilisation"
   },
   "de": {
     "tab_run": "Start & Sync",
@@ -2050,7 +2053,8 @@ UI_STRINGS = {
     "grp_lang": "Oberfl\u00e4chensprache",
     "lbl_lang": "Sprache:",
     "msg_lang_title": "Sprache aktualisiert",
-    "msg_lang_body": "Spracheinstellung gespeichert. RomSyncStudio jetzt neu starten, um die Sprache anzuwenden?"
+    "msg_lang_body": "Spracheinstellung gespeichert. RomSyncStudio jetzt neu starten, um die Sprache anzuwenden?",
+    "btn_user_guide": "Benutzerhandbuch \u00f6ffnen"
   },
   "pt": {
     "tab_run": "Executar e Sincronizar",
@@ -2119,7 +2123,8 @@ UI_STRINGS = {
     "grp_lang": "Idioma da interface",
     "lbl_lang": "Idioma:",
     "msg_lang_title": "Idioma atualizado",
-    "msg_lang_body": "Prefer\u00eancia de idioma salva. Reiniciar o RomSyncStudio agora para aplicar o novo idioma?"
+    "msg_lang_body": "Prefer\u00eancia de idioma salva. Reiniciar o RomSyncStudio agora para aplicar o novo idioma?",
+    "btn_user_guide": "Abrir Guia do Usu\u00e1rio"
   },
   "ja": {
     "tab_run": "\u5b9f\u884c\u3068\u540c\u671f",
@@ -2188,7 +2193,8 @@ UI_STRINGS = {
     "grp_lang": "\u8868\u793a\u8a00\u8a9e (Language)",
     "lbl_lang": "\u8a00\u8a9e:",
     "msg_lang_title": "\u8a00\u8a9e\u3092\u66f4\u65b0\u3057\u307e\u3057\u305f",
-    "msg_lang_body": "\u8a00\u8a9e\u8a2d\u5b9a\u3092\u4fdd\u5b58\u3057\u307e\u3057\u305f\u3002\u65b0\u3057\u3044\u8a00\u8a9e\u3092\u9069\u7528\u3059\u308b\u305f\u3081\u306bRomSyncStudio\u3092\u518d\u8d77\u52d5\u3057\u307e\u3059\u304b\uff1f"
+    "msg_lang_body": "\u8a00\u8a9e\u8a2d\u5b9a\u3092\u4fdd\u5b58\u3057\u307e\u3057\u305f\u3002\u65b0\u3057\u3044\u8a00\u8a9e\u3092\u9069\u7528\u3059\u308b\u305f\u3081\u306bRomSyncStudio\u3092\u518d\u8d77\u52d5\u3057\u307e\u3059\u304b\uff1f",
+    "btn_user_guide": "\u30e6\u30fc\u30b6\u30fc\u30ac\u30a4\u30c9\u3092\u958b\u304f"
   },
   "uk": {
     "tab_run": "\u0417\u0430\u043f\u0443\u0441\u043a \u0456 \u0441\u0438\u043d\u0445\u0440\u043e\u043d\u0456\u0437\u0430\u0446\u0456\u044f",
@@ -2257,7 +2263,8 @@ UI_STRINGS = {
     "grp_lang": "\u041c\u043e\u0432\u0430 \u0456\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0443",
     "lbl_lang": "\u041c\u043e\u0432\u0430:",
     "msg_lang_title": "\u041c\u043e\u0432\u0443 \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043e",
-    "msg_lang_body": "\u041d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u043c\u043e\u0432\u0438 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0438 RomSyncStudio \u0437\u0430\u0440\u0430\u0437?"
+    "msg_lang_body": "\u041d\u0430\u043b\u0430\u0448\u0442\u0443\u0432\u0430\u043d\u043d\u044f \u043c\u043e\u0432\u0438 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043d\u043e. \u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0438 RomSyncStudio \u0437\u0430\u0440\u0430\u0437?",
+    "btn_user_guide": "\u0412\u0456\u0434\u043a\u0440\u0438\u0442\u0438 \u043f\u043e\u0441\u0456\u0431\u043d\u0438\u043a \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430"
   },
   "zh": {
     "tab_run": "\u8fd0\u884c\u4e0e\u540c\u6b65",
@@ -2326,7 +2333,8 @@ UI_STRINGS = {
     "grp_lang": "\u754c\u9762\u8bed\u8a00 (Language)",
     "lbl_lang": "\u8bed\u8a00:",
     "msg_lang_title": "\u8bed\u8a00\u5df2\u66f4\u65b0",
-    "msg_lang_body": "\u8bed\u8a00\u8bbe\u7f6e\u5df2\u4fdd\u5b58\u3002\u662f\u5426\u7acb\u5373\u91cd\u542f RomSyncStudio \u4ee5\u5e94\u7528\u65b0\u8bed\u8a00\uff1f"
+    "msg_lang_body": "\u8bed\u8a00\u8bbe\u7f6e\u5df2\u4fdd\u5b58\u3002\u662f\u5426\u7acb\u5373\u91cd\u542f RomSyncStudio \u4ee5\u5e94\u7528\u65b0\u8bed\u8a00\uff1f",
+    "btn_user_guide": "\u6253\u5f00\u7528\u6237\u6307\u5357"
   }
 }
 
@@ -2805,7 +2813,21 @@ class RomSyncStudioApp(tk.Tk):
         ttk.Button(btn_row, text=self._t("btn_chk_upd"), command=lambda: self._check_updates_async(manual=True)).pack(side="left", padx=(0, 10))
         ttk.Label(btn_row, textvariable=self.update_status_v).pack(side="left")
 
-        ttk.Button(box, text=self._t("btn_export_py"), command=self._export_source).pack(anchor="w")
+        about_btns = ttk.Frame(box)
+        about_btns.pack(anchor="w")
+        ttk.Button(about_btns, text=self._t("btn_user_guide"), command=self._open_user_guide).pack(side="left", padx=(0, 8))
+        ttk.Button(about_btns, text=self._t("btn_export_py"), command=self._export_source).pack(side="left")
+
+    def _open_user_guide(self):
+        import webbrowser
+        lang = self.cfg_mgr.cfg["General"].get("Language", "en").strip().lower()
+        base = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(__file__).resolve().parent))
+        cand = base / "docs" / f"USER_GUIDE_{lang}.html"
+        target = cand if cand.exists() else (base / "USER_GUIDE.html")
+        if target.exists():
+            webbrowser.open(target.as_uri())
+        else:
+            messagebox.showwarning("User Guide", "USER_GUIDE.html not found.")
 
     def _export_source(self):
         dest = filedialog.asksaveasfilename(defaultextension=".py", initialfile="RomSyncStudio_export.py", filetypes=[("Python Script", "*.py")])

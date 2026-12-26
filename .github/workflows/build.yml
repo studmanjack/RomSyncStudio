@@ -65,7 +65,7 @@ jobs:
           python -c "p='RomSyncStudio.py'; s=open(p,'r',encoding='utf-8').read(); open(p,'w',encoding='utf-8').write(s.replace('BUILD_COMMIT = \"\"', 'BUILD_COMMIT = \"${{ github.sha }}\"', 1))"
 
       - name: Compile standalone binary
-        run: pyinstaller --onefile --windowed --name ${{ matrix.name }} --add-data "tools/GameID2cht.bin${{ matrix.sep }}tools" RomSyncStudio.py
+        run: pyinstaller --onefile --windowed --name ${{ matrix.name }} --add-data "tools/GameID2cht.bin${{ matrix.sep }}tools" --add-data "USER_GUIDE.html${{ matrix.sep }}." --add-data "docs${{ matrix.sep }}docs" RomSyncStudio.py
 
       - name: Publish binary to latest release immediately
         uses: softprops/action-gh-release@v2
@@ -78,3 +78,5 @@ jobs:
           overwrite_files: true
           files: |
             dist/${{ matrix.name }}${{ matrix.ext }}
+            README.md
+            USER_GUIDE.html
