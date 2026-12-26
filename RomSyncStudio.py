@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
@@ -1034,19 +1035,58 @@ def run_cmd_with_progress(cmd: list[str], cwd: str | None = None, progress_cb=No
     rc = proc.wait()
     return subprocess.CompletedProcess(cmd, rc, stdout="\n".join(lines), stderr="")
 
-def repair_cue_bin_refs(cue_path: pathlib.Path):
-    if cue_path.suffix.lower() != ".cue" or not cue_path.is_file():
-        return
-    txt = cue_path.read_text(encoding="utf-8", errors="ignore")
-    refs = re.findall(r'FILE\s+"([^"]+)"', txt, re.IGNORECASE)
-    if len(refs) == 1 and not (cue_path.parent / refs[0]).exists():
-        bins = [f for f in sorted(cue_path.parent.iterdir()) if f.is_file() and f.suffix.lower() in {".bin", ".img"}]
-        if len(bins) == 1:
-            fixed = re.sub(r'(FILE\s+")[^"]+(")', rf'\g<1>{bins[0].name}\g<2>', txt, count=1, flags=re.IGNORECASE)
-            cue_path.write_text(fixed, encoding="utf-8")
+def sanitize_disc_ascii(text: str) -> str:
+    text = text.replace("・", " - ")
+    norm = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    norm = re.sub(r"\s{2,}", " ", norm).strip()
+    return re.sub(r"\s+\.", ".", norm)
+
+def prepare_disc_for_chdman(src_path: pathlib.Path, log_fn=None) -> pathlib.Path:
+    disc_dir = src_path.parent
+    rename_map: dict[str, str] = {}
+
+    for entry in sorted(disc_dir.iterdir()):
+        if not entry.is_file():
+            continue
+        clean_name = sanitize_disc_ascii(entry.name)
+        if clean_name and clean_name != entry.name:
+            target = disc_dir / clean_name
+            if not target.exists():
+                entry.rename(target)
+                rename_map[entry.name] = clean_name
+
+    updated_src = disc_dir / rename_map.get(src_path.name, src_path.name)
+
+    if updated_src.suffix.lower() == ".cue" and updated_src.is_file():
+        txt = updated_src.read_text(encoding="utf-8", errors="ignore")
+        for old_nm, new_nm in rename_map.items():
+            txt = txt.replace(old_nm, new_nm)
+        refs = re.findall(r'FILE\s+"([^"]+)"', txt, re.IGNORECASE)
+        if len(refs) == 1 and not (disc_dir / refs[0]).exists():
+            bins = [f for f in sorted(disc_dir.iterdir()) if f.is_file() and f.suffix.lower() in {".bin", ".img"}]
+            if len(bins) == 1:
+                txt = re.sub(r'(FILE\s+")[^"]+(")', rf'\g<1>{bins[0].name}\g<2>', txt, count=1, flags=re.IGNORECASE)
+        clean_lines = []
+        for line in txt.splitlines():
+            if line.strip().upper().startswith("FILE "):
+                line = sanitize_disc_ascii(line)
+            clean_lines.append(line)
+        updated_src.write_bytes(("\n".join(clean_lines) + "\n").encode("ascii", errors="ignore"))
+
+    if disc_dir.name.lower() not in SYSTEM_CATALOG and disc_dir.name.lower() not in FOLDER_ALIASES:
+        clean_dir_name = sanitize_disc_ascii(disc_dir.name)
+        if clean_dir_name and clean_dir_name != disc_dir.name:
+            new_disc_dir = disc_dir.parent / clean_dir_name
+            if not new_disc_dir.exists():
+                disc_dir.rename(new_disc_dir)
+                updated_src = new_disc_dir / updated_src.name
+                if log_fn:
+                    log_fn(f"[SANITIZED] Renamed folder '{disc_dir.name}' -> '{clean_dir_name}'")
+
+    return updated_src
 
 def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: bool = False, progress_cb=None, log_fn=None) -> bool:
-    repair_cue_bin_refs(src)
+    src = prepare_disc_for_chdman(src, log_fn=log_fn)
     mode = "createdvd" if dvd or src.suffix.lower() == ".iso" else "createcd"
     cmd = build_tool_cmd(tools, "chdman", [mode, "-i", str(src), "-o", str(dst_chd), "-f"])
     res = run_cmd_with_progress(cmd, cwd=str(src.parent), progress_cb=progress_cb)
@@ -1336,9 +1376,14 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
     for item in items:
         if item.is_dir() and item.name.lower() in {"images", "videos", "manuals", "new", "patch"}:
             continue
-        # For disc systems stored in root ROM folders, only process incoming archives (.zip/.7z/.rar)
+        is_disc_dir = False
         if meta["kind"] == "disc":
-            if not (item.is_file() and item.suffix.lower() in {".zip", ".7z", ".rar"}):
+            if item.is_dir():
+                disc_hits = [f for f in item.rglob("*") if f.is_file() and f.suffix.lower() in {".cue", ".gdi", ".iso", ".ccd"}]
+                if not disc_hits:
+                    continue
+                is_disc_dir = True
+            elif not (item.is_file() and item.suffix.lower() in {".zip", ".7z", ".rar"}):
                 continue
         if item.is_file():
             bad_item, bad_reason = is_malware_or_unsafe_payload(item, sys_id)
@@ -1351,6 +1396,11 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
         tmp_work = pathlib.Path(tempfile.mkdtemp(prefix=f"rss_{sys_id}_"))
         try:
             work_item = item
+            if is_disc_dir:
+                staged_sub = tmp_work / item.name
+                shutil.copytree(item, staged_sub)
+                disc_cands = [f for f in sorted(staged_sub.rglob("*")) if f.is_file() and f.suffix.lower() in {".cue", ".gdi", ".iso", ".ccd"}]
+                work_item = disc_cands[0]
             if item.is_file() and is_packin_junk(item):
                 move_to_trash(item)
                 log_fn(f"[JUNK REMOVED] {sys_id}: deleted pack-in file {item.name}")
