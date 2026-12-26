@@ -10,6 +10,16 @@ import re
 import shutil
 import subprocess
 import sys
+
+if sys.platform == "win32":
+    try:
+        import ctypes
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 6)
+            ctypes.windll.user32.ShowWindow(hwnd, 0)
+    except Exception:
+        pass
 import tempfile
 import threading
 import time
