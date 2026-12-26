@@ -2874,10 +2874,12 @@ class RomSyncStudioApp(tk.Tk):
                 rreq = urllib.request.Request(f"https://api.github.com/repos/{GITHUB_REPO}/releases/tags/latest", headers={"User-Agent": "RomSyncStudio-Updater"})
                 with urllib.request.urlopen(rreq, timeout=8) as rresp:
                     rdata = json.loads(rresp.read().decode("utf-8", errors="replace"))
-                for asset in rdata.get("assets", []):
-                    if asset.get("name") == asset_name:
-                        download_url = asset.get("browser_download_url", "")
-                        break
+                rel_sha = str(rdata.get("target_commitish", "")).strip()
+                if not rel_sha or rel_sha.startswith(remote_sha[:12]):
+                    for asset in rdata.get("assets", []):
+                        if asset.get("name") == asset_name:
+                            download_url = asset.get("browser_download_url", "")
+                            break
                 if not download_url:
                     if manual:
                         self.after(0, lambda: self.update_status_v.set("New build compiling on GitHub Actions..."))
