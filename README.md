@@ -6,6 +6,19 @@ It runs completely cold on **Python 3.10+** using only the Python standard libra
 
 ---
 
+## Supported Interface Languages
+
+RomSyncStudio includes built-in localization selectable under **About -> Interface Language**:
+
+- **English** (`en`)
+- **Espa?ol** (`es`)
+- **Fran?ais** (`fr`)
+- **Deutsch** (`de`)
+- **Portugu?s** (`pt`)
+- **???** (`ja`)
+- **??????????** (`uk`)
+- **????** (`zh`)
+
 ## Key Features
 
 - **Live Stage & Per-Disc Progress Bar:** Displays active systems, current task stage (`extracting`, `compressing`, `verifying`, `transferring`), and real-time completion percentages streamed from `chdman` and `DolphinTool`, plus a startup toast notification if converters are missing.
