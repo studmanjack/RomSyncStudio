@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -75,7 +75,7 @@
 <h2>6. System-Specific Notes &amp; Best Practices</h2>
 <ul>
 <li><strong>PlayStation 1 EBOOTs (<code>.pbp</code>):</strong> Always place PS1 <code>.pbp</code> files in your <strong><code>psx</code></strong> folder—never <code>psp</code>—when emulating.</li>
-<li><strong>Multi-Disc Games &amp; Home Computers:</strong> Multi-disc console sets and multi-disk computer sets (<code>.dsk</code>, <code>.adf</code>, <code>.ipf</code>, <code>.st</code>, <code>.dim</code>, <code>.d64</code>, <code>.t64</code>, <code>.mx1</code>, <code>.mx2</code>) are automatically grouped into <code>.m3u</code> playlists using <code>.hidden/</code> (Batocera/RetroDECK) or <code>&lt;Title&gt;.m3u/</code> subfolders (RetroPie/EmuDeck).</li>
+<li><strong>Multi-Disc Games, Home Computers &amp; PC-98 Bundles:</strong> Multi-disc console sets and multi-disk home computer sets (<code>.dsk</code>, <code>.adf</code>, <code>.ipf</code>, <code>.st</code>, <code>.dim</code>, <code>.d64</code>, <code>.t64</code>, <code>.d88</code>, <code>.hdm</code>, <code>.fdi</code>, <code>.mx1</code>, <code>.mx2</code>)&mdash;whether loose or packed inside a single <code>.zip</code>/<code>.7z</code> archive, using <code>(Disk 1)</code> or <code>(Disk A)</code> naming&mdash;are automatically extracted uncompressed and grouped into <code>.m3u</code> playlists using <code>.hidden/</code> (Batocera/RetroDECK) or <code>&lt;Title&gt;.m3u/</code> subfolders (RetroPie/EmuDeck). For PC-98, loose <code>.hdi</code> images paired with <code>dosbox-x.conf</code> and <code>.map</code> files are automatically bundled into <code>&lt;Title&gt;.pc</code> folders.</li>
 <li><strong>Atari Jaguar CD (<code>jaguarcd</code>) <code>[EXPERIMENTAL]</code>:</strong> Disabled by default. Uses automated <code>BigPEmu.exe * -devmode</code> GUI keystrokes; avoid touching the mouse or keyboard while a Jaguar CD disc is converting.</li>
 </ul>
 <h2>7. BIOS Audit &amp; Logs</h2>

@@ -47,7 +47,7 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
 - **Deferred Source Cleanup:** Holds original source archives and raw disc images until **all selected destinations** have finished converting, verifying, and transferring—protecting multi-target workflows from premature deletion.
 - **Smart Parallel Scheduling:** Choose `1`, `2`, or `3` concurrent conversion workers. Automatically caps optical disc conversions (`max 1` disc system on `2` workers; `max 2` on `3` workers) while pairing them with non-blocking cartridge slots.
 - **Full System & Format Support:**
-  - **Cartridges & Home Computers:** High-compression `.zip` (`7z`), raw extraction, and automatic multi-disk `.m3u` playlist generation (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.mx1`, `.mx2`, etc.).
+  - **Cartridges & Home Computers:** High-compression `.zip` (`7z`), raw extraction, automatic multi-disk `.m3u` playlist generation for both loose files and single-archive multi-disk sets (`.dsk`, `.adf`, `.ipf`, `.st`, `.dim`, `.d64`, `.t64`, `.d88`, `.hdm`, `.fdi`, `.mx1`, `.mx2`, including `(Disk 1)` and `(Disk A)` naming), and automatic PC-98 `.pc` directory bundling (`.hdi` + `dosbox-x.conf` + `.map`).
   - **Optical CD/DVD Systems:** Verified `.chd` compression (`chdman createcd` / `createdvd` + `verify`), automatic non-ASCII/Unicode filename and `.cue` sheet sanitization before `chdman` runs, and multi-disc `.m3u` grouping (`.hidden/` or `<Title>.m3u/` subfolder styles).
   - **GameCube & Wii:** Verified Zstd `.rvz` compression (`DolphinTool`).
   - **Original Xbox & Xbox 360:** `.xiso`, `.cso`, `.cci`, `.god`, and `.zar` conversion + integrity verification via [Ashnar2602/XGDTool](https://github.com).
