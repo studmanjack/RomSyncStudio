@@ -37,7 +37,7 @@ Entpacken Sie RomSyncStudio-Windows-x64-Tools.zip nach tools/ und klicken Sie au
 ## 5. Ausführung, Hinweise & Sicherheit
 
 - 1, 2 oder 3 parallele Worker mit Duplikat-Prüfung und verzögertem Papierkorb-Cleanup nach Abschluss aller Ziele.
-- PS1-.pbp-EBOOTs: Immer in 'psx' ablegen (niemals in 'psp'). Multi-Disc-Spiele werden automatisch als .m3u gruppiert.
+- PS1-.pbp-EBOOTs: Immer in 'psx' ablegen (niemals in 'psp'). Multi-Disc-Spiele und Heimcomputer-Sets (PC-88, PC-98, MSX, .d88, .hdm, .fdi, .dsk) werden lose oder aus einzelnen .zip/.7z-Archiven (Disk 1 oder Disk A) unkomprimiert als .m3u gruppiert; für PC-98 werden .hdi + dosbox-x.conf + .map automatisch in .pc-Ordner gebündelt.
 - Sicherheitsfilter: Blockiert versteckte Windows-Executables in Konsolen-Archiven, behält aber legitime .exe/.bat für DOS/ScummVM/PC.
 
 ## 6. BIOS-Audit, Voll-Sync, Cheats, DAT & Updates

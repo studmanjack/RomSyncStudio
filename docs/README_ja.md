@@ -37,7 +37,7 @@ Windows版は RomSyncStudio-Windows-x64-Tools.zip を tools/ に展開し、「�
 ## 5. 実行・注意点・セキュリティ
 
 - 1〜3個の並列ワーカー、重複確認ダイアログ、全出力先成功後のゴミ箱移動に対応。
-- PS1 .pbp EBOOT: 'psp'ではなく必ず'psx'に配置。複数ディスクは .m3u に自動グループ化。
+- PS1 .pbp EBOOT: 'psp'ではなく必ず'psx'に配置。複数ディスクやホームコンピュータ (PC-88/PC-98/MSX, .d88/.hdm/.fdi/.dsk) は個別ファイルも単一 .zip/.7z 内セット (Disk 1 / Disk A) も非圧縮で .m3u に自動グループ化され、PC-98 の .hdi + dosbox-x.conf + .map は .pc フォルダに自動バンドルされます。
 - セキュリティ検査: コンソール向けアーカイブ内の不正な実行ファイルを除去し、DOS/ScummVM/PCの正規 .exe/.bat は保持。
 
 ## 6. BIOS監査・フル同期・チート・DAT・自動更新

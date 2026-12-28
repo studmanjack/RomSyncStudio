@@ -37,7 +37,7 @@ Extraia RomSyncStudio-Windows-x64-Tools.zip em tools/ ao lado do executável e c
 ## 5. Execução, Dicas e Segurança
 
 - 1, 2 ou 3 tarefas paralelas com revisão de duplicados e limpeza adiada para a Lixeira após todos os destinos concluírem.
-- EBOOTs .pbp de PS1: Coloque sempre em 'psx' (nunca em 'psp'). Jogos multidisco agrupados automaticamente em .m3u.
+- EBOOTs .pbp de PS1: Coloque sempre em 'psx' (nunca em 'psp'). Jogos multidisco e computadores (PC-88, PC-98, MSX, .d88, .hdm, .fdi, .dsk) soltos ou em um único arquivo .zip/.7z (Disk 1 ou Disk A) são agrupados em .m3u descompactados; no PC-98, pacotes .hdi + dosbox-x.conf + .map são reunidos em pastas .pc.
 - Filtro de segurança: Bloqueia executáveis ocultos em arquivos de console preservando .exe/.bat legítimos para DOS/ScummVM/PC.
 
 ## 6. Auditoria BIOS, Sincronização, Cheats, DAT e Atualizações
