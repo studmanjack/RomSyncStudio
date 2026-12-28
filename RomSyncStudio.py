@@ -125,6 +125,8 @@ FOLDER_ALIASES = {
     "sms": "mastersystem", "mastersystem": "mastersystem",
     "gg": "gamegear", "gamegear": "gamegear",
     "sfc": "snes", "snes": "snes", "fc": "nes", "nes": "nes",
+    "msx": "msx1", "msx1": "msx1", "msx2": "msx2", "msx2+": "msx2+",
+    "msxturbo": "msxturbor", "msxturbor": "msxturbor",
 }
 TARGET_PRESETS = {
     "batocera": {
@@ -350,7 +352,7 @@ RE_TAGS = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 RE_NON_ALNUM = re.compile(r"[^a-z0-9]+")
 RE_VER = re.compile(r"\bv(?:er)?\.?\s*(\d+(?:\.\d+)+)", re.IGNORECASE)
 RE_REV = re.compile(r"\(Rev\s*([0-9A-Za-z]+)\)", re.IGNORECASE)
-DISC_RE = re.compile(r"[\(\[]\s*(?:disc|disk|cd)\s*0*(\d+)(?:\s*(?:of|/)\s*\d+)?\s*[\)\]]", re.IGNORECASE)
+DISC_RE = re.compile(r"[\(\[]\s*(?:disc|disk|cd|side)\s*0*(\d+|[A-Za-z])(?:\s*(?:of|/)\s*(?:\d+|[A-Za-z]))?\s*[\)\]]", re.IGNORECASE)
 
 
 def normalize_title(stem: str) -> str:
@@ -1202,7 +1204,9 @@ def build_m3u_sets(staged_files: list[pathlib.Path], work_dir: pathlib.Path, sty
         m = DISC_RE.search(f.stem)
         if m and f.suffix.lower() in M3U_EXTS:
             title = re.sub(r"\s{2,}", " ", DISC_RE.sub("", f.stem)).strip(" -_")
-            groups.setdefault(title, []).append((int(m.group(1)), f))
+            tok = m.group(1)
+            idx = int(tok) if tok.isdigit() else (100 + ord(tok.upper()))
+            groups.setdefault(title, []).append((idx, f))
         else:
             singles.append(f)
     final_items = list(singles)
@@ -1425,6 +1429,14 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
         return outputs, consumed_sources, errors
 
     items = [p for p in sorted(src_dir.iterdir()) if not p.name.startswith((".", "_"))]
+    multidisc_titles: set[str] = set()
+    if SYSTEM_CATALOG[sys_id].get("m3u") and meta["kind"] == "cart":
+        title_counts: dict[str, int] = {}
+        for p_it in items:
+            if p_it.is_file() and p_it.suffix.lower() in M3U_EXTS and DISC_RE.search(p_it.stem):
+                t_clean = re.sub(r"\s{2,}", " ", DISC_RE.sub("", p_it.stem)).strip(" -_")
+                title_counts[t_clean] = title_counts.get(t_clean, 0) + 1
+        multidisc_titles = {t for t, c in title_counts.items() if c >= 2}
     pc98_bundled = bundle_pc98_dosbox_packages(items, stage_dir, outputs, consumed_sources, log_fn) if sys_id == "pc98" else set()
     for item in items:
         if item in pc98_bundled:
@@ -1528,10 +1540,13 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 work_item = rom_candidates[0]
 
             if meta["kind"] == "cart":
-                if stage_cb: stage_cb(f"compressing {item.stem}", None)
                 norm_work = normalize_md_rom_extension(work_item, sys_id)
-                dst = stage_dir / (f"{item.stem}.zip" if fmt == ".zip" else norm_work.name)
-                ok = convert_cart_to_zip(tools, norm_work, dst, sys_id=sys_id) if fmt == ".zip" else bool(shutil.copy2(norm_work, dst))
+                t_chk = re.sub(r"\s{2,}", " ", DISC_RE.sub("", norm_work.stem)).strip(" -_") if DISC_RE.search(norm_work.stem) else ""
+                keep_raw_m3u = bool(t_chk and t_chk in multidisc_titles and norm_work.suffix.lower() in M3U_EXTS)
+                eff_fmt = "raw" if keep_raw_m3u else fmt
+                if stage_cb: stage_cb(f"{"staging" if keep_raw_m3u else "compressing"} {item.stem}", None)
+                dst = stage_dir / (f"{item.stem}.zip" if eff_fmt == ".zip" else norm_work.name)
+                ok = convert_cart_to_zip(tools, norm_work, dst, sys_id=sys_id) if eff_fmt == ".zip" else bool(shutil.copy2(norm_work, dst))
                 if ok:
                     outputs.append(dst)
                     consumed_sources.append(item)
