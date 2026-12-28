@@ -1537,6 +1537,17 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                         continue
                     errors.append(f"[{sys_id}] No valid ROM/disc files found in {item.name}")
                     continue
+                m3u_cands = [rf for rf in rom_candidates if rf.suffix.lower() in M3U_EXTS and DISC_RE.search(rf.stem)]
+                if meta["kind"] == "cart" and SYSTEM_CATALOG[sys_id].get("m3u") and len(m3u_cands) >= 2:
+                    if stage_cb: stage_cb(f"unpacking multi-disk {item.stem}", None)
+                    for rf in rom_candidates:
+                        norm_rf = normalize_md_rom_extension(rf, sys_id)
+                        dst_rf = stage_dir / norm_rf.name
+                        shutil.copy2(norm_rf, dst_rf)
+                        outputs.append(dst_rf)
+                    consumed_sources.append(item)
+                    log_fn(f"[MULTI-DISK ARCHIVE] Unpacked {len(m3u_cands)} disks from {item.name} for .m3u grouping")
+                    continue
                 work_item = rom_candidates[0]
 
             if meta["kind"] == "cart":
