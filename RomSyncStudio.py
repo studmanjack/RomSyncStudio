@@ -1377,6 +1377,47 @@ def audit_bios_folder(bios_dir_str: str, roms_dir_str: str, status_json_str: str
     files = [f.name for f in sorted(b_path.iterdir()) if f.is_file()]
     return f"Found {len(files)} BIOS file(s) in {bios_dir_str}.\n(Tip: Load Batocera's bios_status.json for full MD5 active-system verification.)"
 
+def bundle_pc98_dosbox_packages(
+    items: list[pathlib.Path],
+    stage_dir: pathlib.Path,
+    outputs: list[pathlib.Path],
+    consumed_sources: list[pathlib.Path],
+    log_fn,
+) -> set[pathlib.Path]:
+    """Bundles loose PC-98 .hdi + dosbox-x.conf + .map files into <Stem>.pc folders for Batocera DOSBox-X."""
+    handled: set[pathlib.Path] = set()
+    files = [f for f in items if f.is_file()]
+    hdis = [f for f in files if f.suffix.lower() == ".hdi"]
+    confs = [f for f in files if f.name.lower() == "dosbox-x.conf" or f.suffix.lower() == ".conf"]
+    maps = [f for f in files if f.suffix.lower() == ".map"]
+    if not hdis or (not confs and not maps):
+        return handled
+
+    for hdi in hdis:
+        stem_low = hdi.stem.lower()
+        base_token = stem_low.split("_")[0]
+        matched_confs = [c for c in confs if c.stem.lower() == stem_low or c.name.lower() == "dosbox-x.conf"]
+        matched_maps = [
+            m for m in maps
+            if m.stem.lower() == stem_low or (len(base_token) >= 3 and base_token in m.stem.lower()) or len(hdis) == 1
+        ]
+        if not matched_confs and not matched_maps:
+            continue
+        pc_dir = stage_dir / f"{hdi.stem}.pc"
+        pc_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(hdi, pc_dir / hdi.name)
+        handled.add(hdi)
+        consumed_sources.append(hdi)
+        for extra in matched_confs + matched_maps:
+            if extra in handled:
+                continue
+            shutil.copy2(extra, pc_dir / extra.name)
+            handled.add(extra)
+            consumed_sources.append(extra)
+        outputs.append(pc_dir)
+        log_fn(f"[PC98 BUNDLE] Packaged {pc_dir.name} ({1 + len(matched_confs) + len(matched_maps)} files)")
+    return handled
+
 def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stage_dir: pathlib.Path, tools: dict, log_fn, progress_cb=None, stage_cb=None) -> tuple[list[pathlib.Path], list[pathlib.Path], list[str]]:
     meta = SYSTEM_CATALOG[sys_id]
     outputs, consumed_sources, errors = [], [], []
@@ -1384,7 +1425,10 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
         return outputs, consumed_sources, errors
 
     items = [p for p in sorted(src_dir.iterdir()) if not p.name.startswith((".", "_"))]
+    pc98_bundled = bundle_pc98_dosbox_packages(items, stage_dir, outputs, consumed_sources, log_fn) if sys_id == "pc98" else set()
     for item in items:
+        if item in pc98_bundled:
+            continue
         if item.is_dir() and item.name.lower() in {"images", "videos", "manuals", "new", "patch"}:
             continue
         is_disc_dir = False
@@ -3276,7 +3320,7 @@ class RomSyncStudioApp(tk.Tk):
                     if item.is_dir():
                         if item.name.lower() in skip_dirs:
                             continue
-                        if item.suffix.lower() in {".m3u", ".ps3"} or sys_id in {"wiiu", "ps3"}:
+                        if item.suffix.lower() in {".m3u", ".ps3", ".pc"} or sys_id in {"wiiu", "ps3"}:
                             candidates.append(item)
                         continue
                     ext = item.suffix.lower()
@@ -3539,7 +3583,7 @@ class RomSyncStudioApp(tk.Tk):
                             if item.name.startswith((".", "_")):
                                 continue
                             if item.is_dir():
-                                if item.name.lower() not in r3c_skip_dirs and (item.suffix.lower() in {".m3u", ".ps3"} or s in {"wiiu", "ps3"}):
+                                if item.name.lower() not in r3c_skip_dirs and (item.suffix.lower() in {".m3u", ".ps3", ".pc"} or s in {"wiiu", "ps3"}):
                                     cands.append(item)
                                 continue
                             if item.suffix.lower() in r3c_skip_exts:
@@ -3854,7 +3898,7 @@ def run_headless_sync(args) -> int:
                     if item.name.startswith((".", "_")):
                         continue
                     if item.is_dir():
-                        if item.name.lower() not in skip_dirs and (item.suffix.lower() in {".m3u", ".ps3"} or sys_id in {"wiiu", "ps3"}):
+                        if item.name.lower() not in skip_dirs and (item.suffix.lower() in {".m3u", ".ps3", ".pc"} or sys_id in {"wiiu", "ps3"}):
                             candidates.append(item)
                         continue
                     ext = item.suffix.lower()
