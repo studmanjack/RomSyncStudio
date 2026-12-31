@@ -1,6 +1,6 @@
 # RomSyncStudio — Vollständiges Benutzerhandbuch
 
-🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
+🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português (pt-BR)](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
 
 Portables plattformübergreifendes Tool zum Konvertieren, Prüfen, Deduplizieren und Synchronisieren von ROMs und Disc-Images.
 
@@ -46,3 +46,7 @@ Entpacken Sie RomSyncStudio-Windows-x64-Tools.zip nach tools/ und klicken Sie au
 - .pnach & .cht Cheats: Automatische Zusammenführung und Umbenennung für PCSX2, RetroArch und EZ-Flash Omega (GameID2cht.bin).
 - No-Intro/Redump DAT-Audit: Entpackt .chd zur Prüfung von SHA-1/MD5/CRC32 und benennt mit Dry-Run-Vorschau um.
 - GitHub-Updates: Prüft beim Start oder manuell, sichert die alte Datei als .bak und startet neu.
+
+## R3C-Begleitmodus & Headless-CLI-Automatisierung
+- Aktivieren Sie den R3C-Begleitmodus (--r3c-mode) unter Start &amp; Sync, um bereits geprüfte R3C-Ausgaben ohne Neukomprimierung zu übertragen, Quarantäne-Ordner zu ignorieren und .hidden_discs/, gamelist.xml sowie media/ beizubehalten.
+- Headless-CLI (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run

@@ -1,6 +1,6 @@
 # RomSyncStudio — 完整用户指南
 
-🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
+🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português (pt-BR)](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
 
 便携式跨平台图形工具，用于批量转换、校验、去重并同步复古游戏 ROM 和光盘镜像。
 
@@ -36,3 +36,7 @@
 
 - BIOS 检查、完整游戏库同步、.pnach/.cht 金手指合并以及 No-Intro/Redump DAT 校验 (Dry Run)。
 - GitHub 自动更新，备份旧程序为 .bak 并自动重启。
+
+## R3C 协同模式与无头 CLI 自动化
+- 在运行与同步选项卡中勾选 R3C 协同模式（--r3c-mode），可直接同步已验证的 R3C 输出而无需重新压缩，自动忽略隔离目录并保留 .hidden_discs/、gamelist.xml 和 media/。
+- 无头 CLI (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run

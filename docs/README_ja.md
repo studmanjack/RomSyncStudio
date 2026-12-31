@@ -1,6 +1,6 @@
 # RomSyncStudio — 完全ユーザーガイド
 
-🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
+🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português (pt-BR)](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
 
 ROMやディスクイメージの一括変換・検証・重複除外・同期を行うポータブルGUIツール。
 
@@ -46,3 +46,7 @@ Windows版は RomSyncStudio-Windows-x64-Tools.zip を tools/ に展開し、「�
 - .pnach & .cht チート: PCSX2、RetroArch、EZ-Flash Omega (GameID2cht.bin) 向けの自動統合・リネーム。
 - No-Intro/Redump DAT監査: .chd を展開して SHA-1/MD5/CRC32 を検証し、Dry Run プレビュー付きで自動リネーム。
 - GitHub自動更新: 起動時または手動で最新版を確認し、旧バイナリを .bak 保存して再起動。
+
+## R3C連携モードとHeadless CLI自動化
+- 実行と同期タブでR3C連携モード（--r3c-mode）を有効にすると、検証済みのR3C出力を再圧縮せずに直接同期し、隔離フォルダを除外して .hidden_discs/・gamelist.xml・media/ を保持します。
+- Headless CLI (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run

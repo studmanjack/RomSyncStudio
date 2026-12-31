@@ -1,6 +1,6 @@
-﻿# RomSyncStudio
+# RomSyncStudio
 
-🌐 **Languages:** [English](README.md) | [Español](docs/README_es.md) | [Français](docs/README_fr.md) | [Deutsch](docs/README_de.md) | [Português](docs/README_pt.md) | [日本語](docs/README_ja.md) | [Українська](docs/README_uk.md) | [简体中文](docs/README_zh.md)
+🌐 **Languages:** [English](README.md) | [Español](docs/README_es.md) | [Français](docs/README_fr.md) | [Deutsch](docs/README_de.md) | [Português (pt-BR)](docs/README_pt.md) | [日本語](docs/README_ja.md) | [Українська](docs/README_uk.md) | [简体中文](docs/README_zh.md)
 
 **RomSyncStudio** is a portable, cross-platform GUI utility for batch-converting, verifying, deduplicating, and syncing retro video game ROMs, home computer disks, and optical disc images to **Batocera**, **Raspberry Pi** (Batocera / RetroPie / Recalbox), **Bazzite** (EmuDeck / RetroDECK), and **EZ-Flash Omega / Definitive Edition**.
 
@@ -20,7 +20,7 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
         <li><strong>Español</strong> (<code>es</code>)</li>
         <li><strong>Français</strong> (<code>fr</code>)</li>
         <li><strong>Deutsch</strong> (<code>de</code>)</li>
-        <li><strong>Português</strong> (<code>pt</code>)</li>
+        <li><strong>Português (pt-BR)</strong> (<code>pt</code>)</li>
         <li><strong>日本語</strong> (<code>ja</code>)</li>
         <li><strong>Українська</strong> (<code>uk</code>)</li>
         <li><strong>简体中文</strong> (<code>zh</code>)</li>

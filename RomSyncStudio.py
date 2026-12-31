@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 import argparse
 import base64
 import configparser
@@ -1845,7 +1845,7 @@ BUILD_COMMIT = ""
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
-LANG_CHOICES = [["en", "English"], ["es", "Espa\u00f1ol"], ["fr", "Fran\u00e7ais"], ["de", "Deutsch"], ["pt", "Portugu\u00eas"], ["ja", "\u65e5\u672c\u8a9e"], ["uk", "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430"], ["zh", "\u7b80\u4f53\u4e2d\u6587"]]
+LANG_CHOICES = [["en", "English"], ["es", "Espa\u00f1ol"], ["fr", "Fran\u00e7ais"], ["de", "Deutsch"], ["pt", "Portugu\u00eas (pt-BR)"], ["ja", "\u65e5\u672c\u8a9e"], ["uk", "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430"], ["zh", "\u7b80\u4f53\u4e2d\u6587"]]
 UI_STRINGS = {
   "en": {
     "tab_run": "Run & Sync",
@@ -1857,7 +1857,6 @@ UI_STRINGS = {
     "grp_targets": "Target Destinations & Parallel Workers",
     "lbl_workers": "Parallel Conversions:",
     "lbl_docs": "Readmes & Docs:",
-    "chk_r3c_mode": "R3C-Begleitmodus",
     "chk_r3c_mode": "R3C Companion Mode",
     "grp_systems": "Systems to Process in This Run",
     "btn_start": "Start Processing & Sync",
@@ -2071,6 +2070,7 @@ UI_STRINGS = {
     "grp_targets": "Zielger\u00e4te & Parallele Worker",
     "lbl_workers": "Parallele Konvertierungen:",
     "lbl_docs": "Readmes & Docs:",
+    "chk_r3c_mode": "R3C-Begleitmodus",
     "grp_systems": "Systeme f\u00fcr diesen Durchlauf",
     "btn_start": "Verarbeitung & Sync starten",
     "rem_pbp": "Hinweis: PS1 .pbp-EBOOTs geh\u00f6ren in 'psx', nicht in 'psp'.",
@@ -2937,7 +2937,7 @@ class RomSyncStudioApp(tk.Tk):
         if cand.exists():
             webbrowser.open(cand.as_uri())
         elif lang != "en" and not getattr(sys, "frozen", False):
-            webbrowser.open(f"https://github.io{GITHUB_REPO}/blob/main/docs/USER_GUIDE_{lang}.html")
+            webbrowser.open(f"https://github.com/{GITHUB_REPO}/blob/main/docs/USER_GUIDE_{lang}.html")
         elif (base / "USER_GUIDE.html").exists():
             webbrowser.open((base / "USER_GUIDE.html").as_uri())
         else:

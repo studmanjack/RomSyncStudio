@@ -1,6 +1,6 @@
 # RomSyncStudio — Повний посібник користувача
 
-🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
+🌐 **Languages:** [English](../README.md) | [Español](README_es.md) | [Français](README_fr.md) | [Deutsch](README_de.md) | [Português (pt-BR)](README_pt.md) | [日本語](README_ja.md) | [Українська](README_uk.md) | [简体中文](README_zh.md)
 
 Портативна утиліта для конвертації, перевірки, дедуплікації та синхронізації ROM і образів дисків.
 
@@ -36,3 +36,7 @@
 
 - Перевірка BIOS, повна синхронізація бібліотеки, об'єднання .pnach/.cht та аудит DAT No-Intro/Redump (Dry Run).
 - Автоматичні оновлення GitHub із резервною копією .bak.
+
+## Режим супутника R3C та автоматизація Headless CLI
+- Увімкніть Режим супутника R3C (--r3c-mode) на вкладці Запуск і синхронізація, щоб переносити перевірені файли R3C без повторного стиснення, ігноруючи карантин і зберігаючи .hidden_discs/, gamelist.xml та media/.
+- Headless CLI (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run
