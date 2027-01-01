@@ -54,7 +54,7 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
   - **Wii U:** Single-file `.wua` packaging (`zarchive`).
   - **Atari Jaguar CD `[EXPERIMENTAL]`:** Automated `BigPEmu.exe * -devmode` `.bigpimg` batch conversion with customizable UI navigation keystrokes.
 - **Pre-Transfer Review & Safe Medium Pacing:**
-  - Unified pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks after verified transfer.
+  - Unified pre-transfer review dialog per destination to **Overwrite** or **Discard** duplicates and optionally remove older superseded versions of versioned ROMs/hacks at both the destination and local source folder (via Recycle Bin) after verified transfer.
   - Adaptive transfer pacing for **External HDD**, **SD Card**, **External SSD**, and **Network (SMB / SSH / SCP)** targets to prevent USB bridge lockouts or Linux I/O buffer saturation.
 - **Automatic GitHub Updates:** Checks `studmanjack/RomSyncStudio` in the background on startup (toggleable under **About**) or on demand via **Check for Updates Now**, downloading the platform-matched binary (or `RomSyncStudio.py`), backing up the previous build to `.bak`, and restarting automatically.
 - **Built-In BIOS Audit & Config Backups:**

@@ -137,3 +137,7 @@ python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" [OPTIONS
 * `--dry-run`: Previews transfers without copying or deleting files.
 * `--quiet`: Prints only warnings, errors, and the final summary.
 
+### Automatic Archive & ISO Compatibility Safeguards
+* **Nested Archive Extraction:** Automatically unpacks inner `.zip` and `.7z` archives found inside wrapper downloads (up to 2 levels deep).
+* **2048-Byte ISO Sector Padding & Fallback:** Pads unaligned `.iso` images with zero bytes to the nearest 2048-byte sector boundary before `chdman createdvd`, and retries with `createcd` if needed.
+* **Local & Remote Superseded Cleanup:** When removing older superseded versions after a verified transfer, older local ROMs/archives in the source folder are also moved safely to the Recycle Bin.
