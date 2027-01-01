@@ -50,3 +50,8 @@ Extrae RomSyncStudio-Windows-x64-Tools.zip en tools/ junto al ejecutable y pulsa
 ## Modo Compañero R3C y Automatización CLI Headless
 - Active el Modo Compañero R3C (--r3c-mode) en Ejecutar y Sincronizar para sincronizar salidas ya verificadas de R3C sin recomprimir, ignorando carpetas de cuarentena y conservando .hidden_discs/, gamelist.xml y media/.
 - CLI Headless (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run
+
+### Protecciones Automáticas de Archivos e ISO
+* **Extracción de Archivos Anidados:** Descomprime automáticamente archivos `.zip` y `.7z` internos dentro de descargas empaquetadas (hasta 2 niveles).
+* **Relleno de Sectores ISO de 2048 Bytes y Respaldo:** Alinea imágenes `.iso` desalineadas a límites de sector de 2048 bytes antes de ejecutar `chdman createdvd` y reintenta con `createcd` si es necesario.
+* **Limpieza Local y Remota de Versiones Antiguas:** Al eliminar versiones antiguas reemplazadas tras una transferencia verificada, los archivos locales antiguos también se envían de forma segura a la Papelera de reciclaje.

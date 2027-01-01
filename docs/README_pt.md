@@ -51,3 +51,8 @@ Extraia RomSyncStudio-Windows-x64-Tools.zip em tools/ ao lado do executável e c
 ## Modo Complementar R3C e Automação CLI Headless
 - **Modo Complementar R3C (--r3c-mode):** Ative na aba **Executar e Sincronizar** para sincronizar saídas já verificadas do R3C sem recompressão, ignorando pastas de quarentena e preservando .hidden_discs/, gamelist.xml e media/. 
 - **CLI Headless (--headless):** python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run
+
+### Proteções Automáticas de Arquivos e ISO
+* **Extração de Arquivos Aninhados:** Descompacta automaticamente arquivos `.zip` e `.7z` internos dentro de downloads empacotados (até 2 níveis).
+* **Alinhamento de Setores ISO de 2048 Bytes e Fallback:** Preenche imagens `.iso` desalinhadas até o limite de setor de 2048 bytes antes do `chdman createdvd` e tenta novamente com `createcd` se necessário.
+* **Limpeza Local e Remota de Versões Antiguas:** Ao remover versões antigas substituídas após uma transferência verificada, os arquivos locais antigos também são movidos com segurança para a Lixeira.

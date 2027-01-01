@@ -40,3 +40,8 @@
 ## R3C 协同模式与无头 CLI 自动化
 - 在运行与同步选项卡中勾选 R3C 协同模式（--r3c-mode），可直接同步已验证的 R3C 输出而无需重新压缩，自动忽略隔离目录并保留 .hidden_discs/、gamelist.xml 和 media/。
 - 无头 CLI (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run
+
+### 自动归档与 ISO 兼容性保护
+* **嵌套压缩包自动解压：** 自动解压封装下载包内的内层 `.zip` 和 `.7z` 文件（最多支持 2 层嵌套）。
+* **2048 字节 ISO 扇区对齐与回退：** 在运行 `chdman createdvd` 前，自动将未对齐的 `.iso` 镜像补零至 2048 字节扇区边界，必要时自动回退至 `createcd`。
+* **本地与目标端旧版本清理：** 在验证传输完成后删除被替代的旧版本时，本地源文件夹中的旧版本 ROM/压缩包也会安全移至回收站。

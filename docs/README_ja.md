@@ -50,3 +50,8 @@ Windows版は RomSyncStudio-Windows-x64-Tools.zip を tools/ に展開し、「�
 ## R3C連携モードとHeadless CLI自動化
 - 実行と同期タブでR3C連携モード（--r3c-mode）を有効にすると、検証済みのR3C出力を再圧縮せずに直接同期し、隔離フォルダを除外して .hidden_discs/・gamelist.xml・media/ を保持します。
 - Headless CLI (--headless): python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output" --dry-run
+
+### アーカイブおよび ISO 互換性の自動保護機能
+* **ネストされたアーカイブの自動展開:** ラッパーアーカイブ内の `.zip` および `.7z` ファイルを自動的に展開します（最大2階層）。
+* **2048バイト ISO セクタ補正とフォールバック:** セクタ境界が揃っていない `.iso` イメージを `chdman createdvd` 実行前に 2048 バイト境界へゼロ埋め補正し、必要に応じて `createcd` で再試行します。
+* **ローカルおよび転送先の旧バージョン整理:** 検証済み転送後に古いバージョンを削除する際、ローカルフォルダ内の旧バージョンの ROM やアーカイブも安全にごみ箱へ移動します。
