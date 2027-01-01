@@ -5,4 +5,11 @@
 <li><strong>Sincronização direta e filtros:</strong> Ignora <code>0_R3C_QUARANTINE</code>, <code>_Recovered</code> e <code>Phantom_WorkZones</code>, preserva playlists <code>.m3u</code>, subpastas <code>.hidden_discs/</code> e <code>noload.txt</code>, e sincroniza <code>gamelist.xml</code> e <code>media/</code>.</li>
 <li><strong>Execução CLI Headless:</strong> Execute sem abrir a GUI usando <code>python3 RomSyncStudio.py --headless --r3c-mode --source "D:\R3C\Output"</code> (suporta <code>--targets</code>, <code>--systems</code>, <code>--config</code>, <code>--dry-run</code> e <code>--quiet</code>).</li>
 </ul>
+
+<h2>Prote&ccedil;&otilde;es Autom&aacute;ticas de Arquivos e ISO</h2>
+<ul>
+  <li><strong>Extra&ccedil;&atilde;o de Arquivos Aninhados:</strong> Descompacta automaticamente arquivos <code>.zip</code> e <code>.7z</code> internos dentro de downloads empacotados (at&eacute; 2 n&iacute;veis).</li>
+  <li><strong>Alinhamento de Setores ISO de 2048 Bytes e Fallback:</strong> Preenche imagens <code>.iso</code> desalinhadas at&eacute; o limite de setor de 2048 bytes antes do <code>chdman createdvd</code> e tenta novamente com <code>createcd</code> se necess&aacute;rio.</li>
+  <li><strong>Limpeza Local e Remota de Vers&otilde;es Antigas:</strong> Ao remover vers&otilde;es antigas substitu&iacute;das ap&oacute;s uma transfer&ecirc;ncia verificada, os arquivos locais antigos tamb&eacute;m s&atilde;o movidos com seguran&ccedil;a para a Lixeira.</li>
+</ul>
 </body></html>
