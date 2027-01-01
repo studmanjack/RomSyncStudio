@@ -363,18 +363,29 @@ def normalize_title(stem: str) -> str:
 
 
 def parse_version_tuple(stem: str) -> tuple:
-    m = RE_VER.search(stem)
+    low = stem.lower()
+    is_beta = 0 if re.search(r"\b(?:beta|alpha|demo|proto|preview)\b", low) else 1
+    m = re.search(r"\bv(?:er)?\.?\s*(\d+(?:\.\d+)*)", stem, re.IGNORECASE)
     if m:
         nums = tuple(int(p) for p in m.group(1).split(".") if p.isdigit())
         if nums:
-            beta = 0 if re.search(r"\b(?:beta|alpha|demo|proto)\b", stem, re.IGNORECASE) else 1
-            return (1, *nums, beta)
+            return (2, *nums, is_beta)
+    m_rel = re.search(r"\b(?:release|rc)\s*0*(\d+(?:\.\d+)*)", stem, re.IGNORECASE)
+    if m_rel:
+        nums = tuple(int(p) for p in m_rel.group(1).split(".") if p.isdigit())
+        if nums:
+            return (2, *nums, is_beta)
+    m_dt = re.search(r"\b(20\d{2})[-.](\d{2})[-.](\d{2})\b", stem)
+    if m_dt:
+        return (2, int(m_dt.group(1)), int(m_dt.group(2)), int(m_dt.group(3)), is_beta)
     mr = RE_REV.search(stem)
     if mr:
         rv = mr.group(1).upper()
-        return (1, int(rv) if rv.isdigit() else (ord(rv) - 64), 1)
-    if any(w in stem.lower() for w in ("complete", "definitive", "final", "proper", "fixed")):
-        return (1, 1, 1)
+        return (2, int(rv) if rv.isdigit() else (ord(rv) - 64), 1)
+    if any(w in low for w in ("complete", "definitive", "final", "proper", "fixed")):
+        return (2, 1, 1)
+    if re.search(r"\b(?:english|t-en|hack|translated)\b", low):
+        return (1, 0, is_beta)
     return (0,)
 
 
@@ -867,12 +878,25 @@ def run_dat_audit_and_rename(target_path: pathlib.Path, dat_path: pathlib.Path, 
 
 
 def extract_with_7z(tools: dict, archive: pathlib.Path, out_dir: pathlib.Path, log_fn=None) -> bool:
+    flags = subprocess.CREATE_NO_WINDOW if IS_WIN else 0
     cmd = build_tool_cmd(tools, "7z", ["x", str(archive), f"-o{out_dir}", "-y"])
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=(subprocess.CREATE_NO_WINDOW if IS_WIN else 0))
-    if res.returncode != 0 and log_fn:
-        tail = "\n".join((res.stderr or res.stdout or "").splitlines()[-20:])
-        log_fn(f"[7Z ERROR] {archive.name} (exit {res.returncode}):\n{tail}")
-    return res.returncode == 0
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=flags)
+    if res.returncode != 0:
+        if log_fn:
+            tail = "\n".join((res.stderr or res.stdout or "").splitlines()[-20:])
+            log_fn(f"[7Z ERROR] {archive.name} (exit {res.returncode}):\n{tail}")
+        return False
+    for _ in range(2):
+        nested = [p for p in sorted(out_dir.rglob("*")) if p.is_file() and p.suffix.lower() in {".zip", ".7z"}]
+        if not nested:
+            break
+        for n_arc in nested:
+            if log_fn:
+                log_fn(f"[NESTED ARCHIVE] Unpacking {n_arc.name} inside {archive.name}")
+            n_cmd = build_tool_cmd(tools, "7z", ["x", str(n_arc), f"-o{n_arc.parent}", "-y"])
+            subprocess.run(n_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", creationflags=flags)
+            n_arc.unlink(missing_ok=True)
+    return True
 
 
 JUNK_NAME_PATTERNS = re.compile(
@@ -1100,9 +1124,24 @@ def prepare_disc_for_chdman(src_path: pathlib.Path, log_fn=None) -> pathlib.Path
 
 def convert_to_chd(tools: dict, src: pathlib.Path, dst_chd: pathlib.Path, dvd: bool = False, progress_cb=None, log_fn=None) -> bool:
     src = prepare_disc_for_chdman(src, log_fn=log_fn)
-    mode = "createdvd" if dvd or src.suffix.lower() == ".iso" else "createcd"
+    is_dvd = dvd or src.suffix.lower() == ".iso"
+    if is_dvd and src.suffix.lower() == ".iso" and src.is_file():
+        rem_bytes = src.stat().st_size % 2048
+        if rem_bytes != 0:
+            pad_len = 2048 - rem_bytes
+            if log_fn:
+                log_fn(f"[ISO ALIGN] Padding {src.name} by {pad_len} zero byte(s) to 2048-byte sector boundary")
+            with open(src, "ab") as iso_f:
+                iso_f.write(b"\x00" * pad_len)
+    mode = "createdvd" if is_dvd else "createcd"
     cmd = build_tool_cmd(tools, "chdman", [mode, "-i", str(src), "-o", str(dst_chd), "-f"])
     res = run_cmd_with_progress(cmd, cwd=str(src.parent), progress_cb=progress_cb)
+    if res.returncode != 0 and mode == "createdvd":
+        if log_fn:
+            log_fn(f"[CHDMAN RETRY] createdvd failed on {src.name}, retrying with createcd...")
+        dst_chd.unlink(missing_ok=True)
+        cmd = build_tool_cmd(tools, "chdman", ["createcd", "-i", str(src), "-o", str(dst_chd), "-f"])
+        res = run_cmd_with_progress(cmd, cwd=str(src.parent), progress_cb=progress_cb)
     if res.returncode != 0:
         if log_fn:
             log_fn(f"[CHDMAN ERROR] {src.name} (exit {res.returncode}):\n{res.stdout}")
@@ -3700,6 +3739,16 @@ class RomSyncStudioApp(tk.Tk):
                     if del_old and upgrades:
                         old_rels = [r for _, rlist in upgrades for r in rlist]
                         delete_remote_old_files(t_cfg, dst_sys_dir, old_rels)
+                        src_s = self.cfg_mgr.cfg["Sources"].get(sys_id, "").strip()
+                        if src_s:
+                            sp = pathlib.Path(src_s)
+                            local_root = sp.parent if sp.name.lower() == "new" else sp
+                            if local_root.is_dir():
+                                upg_map = {normalize_title(f.stem): f.stem for f, _ in upgrades}
+                                for loc_it in sorted(local_root.iterdir()):
+                                    if loc_it.is_file() and normalize_title(loc_it.stem) in upg_map and loc_it.stem != upg_map[normalize_title(loc_it.stem)]:
+                                        if move_to_trash(loc_it):
+                                            self.log(f"[LOCAL CLEANUP] Recycled superseded local file: {loc_it.name}")
                     if sys_id == "ps2":
                         pnach_stage = stage_root / t_key / "ps2" / "_pnach"
                         if pnach_stage.is_dir() and any(pnach_stage.iterdir()):
