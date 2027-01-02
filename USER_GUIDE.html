@@ -44,6 +44,8 @@
 <h2>2. Folder Structure &amp; First-Run Files</h2>
 <p>Keep <code>RomSyncStudio</code> in its own dedicated folder. On first launch, it automatically generates:</p>
 <ul>
+<li><strong>Multi-Track <code>.cue</code> &amp; Encoding-Aware <code>.md</code> Readme Handling:</strong> Automatically repairs multi-track <code>.cue</code> sheets with comma-to-underscore or punctuation mismatches before <code>chdman</code> runs, ignores loose <code>.py</code>/<code>.pyc</code> helper scripts, and detects UTF-8 or Latin-1/Windows-1252 <code>.md</code> readme files so documentation is routed to <code>/readme/</code> instead of zipped as a ROM.</li>
+
 <li><strong><code>tools/</code></strong>: Folder for external CLI converter binaries (<code>chdman</code>, <code>7z</code>, <code>DolphinTool</code>, etc.).</li>
 <li><strong><code>rom_sync_config.txt</code></strong>: Human-readable INI/TXT configuration file (auto-created on first run).</li>
 <li><strong><code>config_backups/</code></strong>: Timestamped config backups created on initial setup, ROM path updates, and every 5th run.</li>

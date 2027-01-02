@@ -34,6 +34,8 @@ RomSyncStudio includes built-in localization selectable under **About -> Interfa
 
 ## Key Features
 
+- **Multi-Track `.cue` & Encoding-Aware `.md` Readme Handling**: Automatically repairs multi-track `.cue` sheets with comma-to-underscore or punctuation mismatches before `chdman` runs, ignores loose `.py`/`.pyc` helper scripts, and detects UTF-8 or Latin-1/Windows-1252 `.md` readme files so documentation is routed to `/readme/` instead of zipped as a Mega Drive/SNES ROM.
+
 - **Live Stage & Per-Disc Progress Bar:** Displays active systems, current task stage (`extracting`, `compressing`, `verifying`, `transferring`), and real-time completion percentages streamed from `chdman` and `DolphinTool`, plus a startup toast notification if converters are missing.
 - **CD/DVD Archive & Uncompressed Disc Folder Processing + `NEW` Subfolders:** Standard conversion processes both incoming `.zip`/`.7z`/`.rar` archives and uncompressed game folders (containing `.cue`, `.gdi`, `.iso`, or `.ccd` files) in root CD/DVD folders—never touching existing `.chd`/`.rvz`/`.m3u` libraries—and offers to create `NEW` subfolders for cartridge and home computer systems.
 - **Automatic Cheat Detection, Renaming & Merging (`.pnach` & `.cht`):**
