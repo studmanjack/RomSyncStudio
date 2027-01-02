@@ -997,21 +997,21 @@ def is_text_readme_md(p: pathlib.Path, sys_id: str) -> bool:
     if p.suffix.lower() != ".md" or not p.is_file():
         return False
     sz = p.stat().st_size
-    if sz == 0 or sz > 65536:
+    if sz == 0 or sz > 262144:
         return False
     low_stem = p.stem.lower()
-    if any(k in low_stem for k in ("readme", "read_me", "read-me", "changelog", "changes", "history", "manual", "guide", "credits", "patch", "notes", "info")):
+    if any(k in low_stem for k in ("readme", "read_me", "read-me", "changelog", "changes", "history", "manual", "guide", "credits", "patch", "notes", "info", "translation", "faq", "walkthrough", "about", "license")):
         return True
     if sys_id not in {"megadrive", "sega32x", "snes"}:
         return True
-    sample = p.read_bytes()[:4096]
+    sample = p.read_bytes()[:8192]
     if b"\x00" in sample:
         return False
-    try:
-        sample.decode("utf-8")
+    # Mega Drive / SNES binary ROMs are >= 32 KB and almost always align to 512/1024-byte blocks with high non-ASCII byte density
+    printable = sum(1 for b in sample if b in (9, 10, 13) or 32 <= b <= 126 or b >= 160)
+    if len(sample) > 0 and (printable / len(sample)) >= 0.92:
         return True
-    except UnicodeDecodeError:
-        return False
+    return False
 
 
 def normalize_md_rom_extension(rom_path: pathlib.Path, sys_id: str) -> pathlib.Path:
@@ -1073,7 +1073,7 @@ def run_cmd_with_progress(cmd: list[str], cwd: str | None = None, progress_cb=No
     return subprocess.CompletedProcess(cmd, rc, stdout="\n".join(lines), stderr="")
 
 def sanitize_disc_ascii(text: str) -> str:
-    text = text.replace("・", " - ")
+    text = text.replace("Ã£Æ’Â»", " - ")
     norm = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     norm = re.sub(r"\s{2,}", " ", norm).strip()
     return re.sub(r"\s+\.", ".", norm)
@@ -1099,10 +1099,25 @@ def prepare_disc_for_chdman(src_path: pathlib.Path, log_fn=None) -> pathlib.Path
         for old_nm, new_nm in rename_map.items():
             txt = txt.replace(old_nm, new_nm)
         refs = re.findall(r'FILE\s+"([^"]+)"', txt, re.IGNORECASE)
-        if len(refs) == 1 and not (disc_dir / refs[0]).exists():
+        if refs:
             bins = [f for f in sorted(disc_dir.iterdir()) if f.is_file() and f.suffix.lower() in {".bin", ".img"}]
-            if len(bins) == 1:
+            if len(refs) == 1 and not (disc_dir / refs[0]).exists() and len(bins) == 1:
                 txt = re.sub(r'(FILE\s+")[^"]+(")', rf'\g<1>{bins[0].name}\g<2>', txt, count=1, flags=re.IGNORECASE)
+            else:
+                norm = lambda s: re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_')
+                bin_map = {norm(b.name): b.name for b in bins}
+                def _repl(m):
+                    ref_name = m.group(2)
+                    if (disc_dir / ref_name).exists():
+                        return m.group(0)
+                    alt_comma = ref_name.replace(",", "_")
+                    if (disc_dir / alt_comma).exists():
+                        return f'{m.group(1)}{alt_comma}{m.group(3)}'
+                    matched = bin_map.get(norm(ref_name))
+                    if matched:
+                        return f'{m.group(1)}{matched}{m.group(3)}'
+                    return m.group(0)
+                txt = re.sub(r'(FILE\s+")([^"]+)(")', _repl, txt, flags=re.IGNORECASE)
         clean_lines = []
         for line in txt.splitlines():
             if line.strip().upper().startswith("FILE "):
@@ -1497,7 +1512,7 @@ def convert_system_for_target(sys_id: str, fmt: str, src_dir: pathlib.Path, stag
                 destroy_malware_permanently(item)
                 log_fn(f"[SECURITY DESTROYED] {sys_id}: permanently wiped {bad_reason}")
                 continue
-        if item.is_file() and (item.suffix.lower() in {".m3u", ".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".py", ".pyw", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db", fmt.lower()} or (item.suffix.lower() == ".sh" and sys_id != "ports")):
+        if item.is_file() and (item.suffix.lower() in {".m3u", ".txt", ".xml", ".png", ".jpg", ".jpeg", ".pdf", ".py", ".pyw", ".pyc", ".pyo", ".ps1", ".bat", ".cmd", ".exe", ".dll", ".ini", ".cfg", ".log", ".db", ".bak", fmt.lower()} or (item.suffix.lower() == ".sh" and sys_id != "ports")):
             continue
         tmp_work = pathlib.Path(tempfile.mkdtemp(prefix=f"rss_{sys_id}_"))
         try:
@@ -1821,7 +1836,7 @@ def run_parallel_conversions(tasks: list[tuple[str, str, str]], cfg_mgr: ConfigM
                     labels.append(f"{sid} [{st} {sub_pcts[k]:.1f}%]")
                 else:
                     labels.append(f"{sid} [{st}]")
-            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  • {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
+            txt = f"Active ({completed_jobs}/{total_jobs} completed):\n" + "\n".join(f"  Ã¢â‚¬Â¢ {lbl}" for lbl in labels) if labels else f"Converted {completed_jobs}/{total_jobs}"
         status_cb(overall, txt)
 
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
@@ -2535,7 +2550,7 @@ class RomSyncStudioApp(tk.Tk):
         self.nb = nb
 
         self.top_lang_bar = ttk.Frame(self)
-        ttk.Label(self.top_lang_bar, text="A/文").pack(side="left", padx=(0, 4))
+        ttk.Label(self.top_lang_bar, text="A/Ã¦â€“â€¡").pack(side="left", padx=(0, 4))
         cur_lang = self.cfg_mgr.cfg["General"].get("Language", "en").strip().lower()
         cur_lang_lbl = next((lbl for c, lbl in LANG_CHOICES if c == cur_lang), "English")
         self.top_lang_v = tk.StringVar(value=cur_lang_lbl)
@@ -2639,7 +2654,7 @@ class RomSyncStudioApp(tk.Tk):
 
         prog_box = ttk.Frame(self.tab_run)
         prog_box.pack(fill="x", padx=8, pady=(0, 4))
-        self.status_var = tk.StringVar(value="Idle — ready to process.")
+        self.status_var = tk.StringVar(value="Idle Ã¢â‚¬â€ ready to process.")
         self.status_lbl = ttk.Label(prog_box, textvariable=self.status_var, font=("Segoe UI", 9, "bold"), justify="left", anchor="w")
         self.status_lbl.pack(fill="x", anchor="w", pady=(0, 3))
         bar_row = ttk.Frame(prog_box)
@@ -2661,10 +2676,10 @@ class RomSyncStudioApp(tk.Tk):
         body = ttk.Frame(outer, padding=(12, 2, 4, 4))
         if expanded:
             body.pack(fill="x", expand=True)
-        btn_txt = tk.StringVar(value=f"{'▼' if expanded else '▶'} {title}")
+        btn_txt = tk.StringVar(value=f"{'Ã¢â€“Â¼' if expanded else 'Ã¢â€“Â¶'} {title}")
         def toggle():
             state["open"] = not state["open"]
-            btn_txt.set(f"{'▼' if state['open'] else '▶'} {title}")
+            btn_txt.set(f"{'Ã¢â€“Â¼' if state['open'] else 'Ã¢â€“Â¶'} {title}")
             if state["open"]:
                 body.pack(fill="x", expand=True)
             else:
@@ -3131,8 +3146,8 @@ class RomSyncStudioApp(tk.Tk):
             elif messagebox.askyesno(
                 "Create NEW Subfolder?",
                 f"Create and use a 'NEW' subfolder inside:\n{chosen}\n\n"
-                f"• Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
-                f"• No = Uses '{chosen}' directly",
+                f"Ã¢â‚¬Â¢ Yes = Creates '{p_obj / 'NEW'}' and sets it as the source\n"
+                f"Ã¢â‚¬Â¢ No = Uses '{chosen}' directly",
             ):
                 new_dir = p_obj / "NEW"
                 new_dir.mkdir(parents=True, exist_ok=True)
@@ -3220,8 +3235,8 @@ class RomSyncStudioApp(tk.Tk):
         create_new = messagebox.askyesno(
             "Create NEW Subfolders?",
             "Create 'NEW' subfolders inside cartridge and home computer system folders that do not already have one?\n\n"
-            "• Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
-            "• No = Uses existing folders only",
+            "Ã¢â‚¬Â¢ Yes = Creates <system>\\NEW where missing (skips folders that already have NEW; leaves disc systems in root)\n"
+            "Ã¢â‚¬Â¢ No = Uses existing folders only",
         )
         base_p = pathlib.Path(base)
         matched = 0
@@ -3779,7 +3794,7 @@ class RomSyncStudioApp(tk.Tk):
                     r_ans = {"mode": "delete"}
                     def ask_readmes():
                         total_r = sum(len(v) for v in collected_readmes.values())
-                        preview = "\n".join(f"  • [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
+                        preview = "\n".join(f"  Ã¢â‚¬Â¢ [{s}] {f.name}" for s, flist in collected_readmes.items() for f in flist[:8])
                         dlg = tk.Toplevel(self)
                         dlg.title(f"Readmes & Documentation Found ({total_r} file(s))")
                         dlg.geometry("560x340")
@@ -3847,7 +3862,7 @@ class RomSyncStudioApp(tk.Tk):
                 self.log(f"  [FAILED] {err}")
             self.log(f"Master log saved to: {log_path}")
             self.log("=" * 75)
-            self._set_progress(100, f"Complete — {len(all_errors)} error(s).")
+            self._set_progress(100, f"Complete Ã¢â‚¬â€ {len(all_errors)} error(s).")
             with self._log_lock:
                 if self._active_log_fh:
                     self._active_log_fh.close()
